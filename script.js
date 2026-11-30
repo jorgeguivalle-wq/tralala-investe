@@ -27,47 +27,40 @@ const firebaseConfig = {
 
     };
 
+   
+    // ======================================
+    // 1. CONFIGURAÇÃO DO FIREBASE
+    // ======================================
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyCeO1q3uofv4KUp38xwOk1EyBpdf3PDrQc",
+        authDomain: "tralala-invest.firebaseapp.com",
+        projectId: "tralala-invest",
+        storageBucket: "tralala-invest.firebasestorage.app",
+        messagingSenderId: "642386773134",
+        appId: "1:642386773134:web:a7f32d962d369d5abf35df",
+        measurementId: "G-DZ6YNLZHH1"
+    };
+
     let auth = null;
     let db = null;
     let firebaseReady = false;
 
     if (window.firebase) {
         try {
-            const configCompleta =
-                firebaseConfig.apiKey !== "COLE_SUA_API_KEY" &&
-                firebaseConfig.storageBucket !== "COLE_SEU_STORAGE_BUCKET" &&
-                firebaseConfig.messagingSenderId !== "COLE_SEU_MESSAGING_SENDER_ID" &&
-                firebaseConfig.appId !== "COLE_SEU_APP_ID";
-
-            if (configCompleta) {
-                if (!firebase.apps.length) {
-                    firebase.initializeApp(firebaseConfig);
-                }
-
-                auth = firebase.auth();
-                db = firebase.firestore();
-                firebaseReady = true;
-
-                console.log("Firebase conectado!");
-            } else {
-                console.warn("Configure os dados do Firebase Web.");
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
             }
+
+            auth = firebase.auth();
+            db = firebase.firestore();
+            firebaseReady = true;
+
+            console.log("Firebase conectado!");
 
         } catch (error) {
             console.error("Erro ao iniciar Firebase:", error);
         }
-    }
-
-    function verificarFirebase() {
-        if (!firebaseReady) {
-            showNotification(
-                "Configure o Firebase Web antes de utilizar esta função.",
-                "error"
-            );
-            return false;
-        }
-
-        return true;
     }
 
 
