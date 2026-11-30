@@ -9,24 +9,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     "use strict";
 
-    // ======================================
-    // 1. CONFIGURAÇÃO DO FIREBASE
-    // ======================================
-
-    const firebaseConfig = {
-       
-const firebaseConfig = {
-    apiKey: "AIzaSyCeO1q3uofv4KUp38xwOk1EyBpdf3PDrQc",
-    authDomain: "tralala-invest.firebaseapp.com",
-    projectId: "tralala-invest",
-    storageBucket: "tralala-invest.firebasestorage.app",
-    messagingSenderId: "642386773134",
-    appId: "1:642386773134:web:a7f32d962d369d5abf35df",
-    measurementId: "G-DZ6YNLZHH1"
-};
-
-    };
-
    
     // ======================================
     // 1. CONFIGURAÇÃO DO FIREBASE
@@ -46,21 +28,35 @@ const firebaseConfig = {
     let db = null;
     let firebaseReady = false;
 
-    if (window.firebase) {
-        try {
-            if (!firebase.apps.length) {
-                firebase.initializeApp(firebaseConfig);
-            }
-
-            auth = firebase.auth();
-            db = firebase.firestore();
-            firebaseReady = true;
-
-            console.log("Firebase conectado!");
-
-        } catch (error) {
-            console.error("Erro ao iniciar Firebase:", error);
+    try {
+        if (!window.firebase) {
+            throw new Error("SDK do Firebase não foi carregado.");
         }
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+
+        auth = firebase.auth();
+        db = firebase.firestore();
+        firebaseReady = true;
+
+        console.log("Firebase conectado com sucesso!");
+
+    } catch (error) {
+        console.error("Erro ao iniciar Firebase:", error);
+    }
+
+    function verificarFirebase() {
+        if (!firebaseReady || !auth || !db) {
+            showNotification(
+                "Não foi possível conectar ao Firebase. Confira a configuração.",
+                "error"
+            );
+            return false;
+        }
+
+        return true;
     }
 
 
