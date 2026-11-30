@@ -321,6 +321,11 @@ document.addEventListener("DOMContentLoaded", () => {
     // 12. CADASTRO EM DUAS ETAPAS
     // ======================================
 
+    
+    // ======================================
+    // 12. CADASTRO EM DUAS ETAPAS
+    // ======================================
+
     const cadastroForm = document.getElementById("cadastroForm");
     const dadosCadastro = document.getElementById("dadosCadastro");
     const etapaTermos = document.getElementById("etapaTermos");
@@ -331,9 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (cadastroForm && dadosCadastro && etapaTermos) {
 
         if (continuarTermos) {
-
             continuarTermos.addEventListener("click", () => {
-
                 const campos = dadosCadastro.querySelectorAll("input");
 
                 for (const campo of campos) {
@@ -343,44 +346,28 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 }
 
-                const idade = Number(
-                    document.getElementById("idade").value
-                );
+                const idade = Number(document.getElementById("idade").value);
 
                 if (idade < 18) {
-                    showNotification(
-                        "É necessário ter pelo menos 18 anos.",
-                        "error"
-                    );
+                    showNotification("É necessário ter pelo menos 18 anos.", "error");
                     return;
                 }
 
                 dadosCadastro.hidden = true;
                 etapaTermos.hidden = false;
-
-                etapaTermos.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
+                etapaTermos.scrollIntoView({ behavior: "smooth", block: "start" });
             });
         }
 
         if (voltarCadastro) {
-
             voltarCadastro.addEventListener("click", () => {
-
                 etapaTermos.hidden = true;
                 dadosCadastro.hidden = false;
-
-                dadosCadastro.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
+                dadosCadastro.scrollIntoView({ behavior: "smooth", block: "start" });
             });
         }
 
         cadastroForm.addEventListener("submit", async event => {
-
             event.preventDefault();
 
             if (!verificarFirebase()) return;
@@ -388,115 +375,101 @@ document.addEventListener("DOMContentLoaded", () => {
             const aceite = document.getElementById("aceitoTermos");
 
             if (!aceite || !aceite.checked) {
-                showNotification(
-                    "Você precisa aceitar os termos para continuar.",
-                    "error"
-                );
+                showNotification("Você precisa aceitar os termos para continuar.", "error");
                 return;
             }
 
-            const botao = cadastroForm.querySelector(
-                'button[type="submit"]'
-            );
+            const botao = cadastroForm.querySelector('button[type="submit"]');
 
             if (botao) {
                 botao.disabled = true;
-                botao.textContent = "Criando sua conta...";
+                botao.textContent = "Finalizando cadastro...";
             }
 
-            let usuarioCriado = null;
-
             try {
-
                 const nome = document.getElementById("nome").value.trim();
                 const sobrenome = document.getElementById("sobrenome").value.trim();
                 const idade = Number(document.getElementById("idade").value);
                 const cpfCnpj = document.getElementById("cpf_cnpj").value.trim();
-                const email = document.getElementById("email").value.trim();
+                const email = document.getElementById("email").value.trim().toLowerCase();
                 const senha = document.getElementById("senha").value;
 
-                if (
-                    !nome ||
-                    !sobrenome ||
-                    !cpfCnpj ||
-                    !email ||
-                    !Number.isInteger(idade) ||
-                    idade < 18 ||
-                    senha.length < 6
-                ) {
+                if (!nome || !sobrenome || !cpfCnpj || !email ||
+                    !Number.isInteger(idade) || idade < 18 || senha.length < 6) {
                     throw new Error("Confira os dados informados.");
                 }
 
-                // A conta só é criada depois do aceite.
-                const resultado = await auth.createUserWithEmailAndPassword(
+                let usuario;
+
+                // Tenta criar a conta. Se já existir, tenta recuperar o perfil.
+                try {
+                    const resultado = await auth.createUserWithEmailAndPassword(email, senha);
+                    usuario = resultado.user;
+                } catch (erroCadastro) {
+                    if (erroCadastro.code !== "auth/email-already-in-use") {
+                        throw erroCadastro;
+                    }
+
+                    // A conta já existe no Authentication.
+                    // Confirma a senha e recupera o acesso.
+                    const resultadoLogin = await auth.signInWithEmailAndPassword(email, senha);
+                    usuario = resultadoLogin.user;
+                }
+
+                const perfilRef = db.collection("usuarios_logados").doc(usuario.uid);
+                const perfilAtual = await perfilRef.get();
+
+                // Se já existe um perfil completo, não sobrescreve os dados.
+                if (perfilAtual.exists && perfilAtual.data().termos_aceitos === true) {
+                    await auth.signOut();
+                    showNotification("Esta conta já está cadastrada. Faça login normalmente.", "info");
+                    return;
+                }
+
+                // Cria ou completa o perfil que ficou faltando.
+                await perfilRef.set({
+                    nome,
+                    sobrenome,
+                    idade,
+                    cpf_cnpj: cpfCnpj,
                     email,
-                    senha
-                );
+                    termos_aceitos: true,
+                    versao_termos: "1.0",
+                    data_aceite: firebase.firestore.FieldValue.serverTimestamp(),
+                    criado_em: perfilAtual.exists && perfilAtual.data().criado_em
+                        ? perfilAtual.data().criado_em
+                        : firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
 
-                usuarioCriado = resultado.user;
-
-                // Salva os dados do perfil no Firestore.
-                await db.collection("usuarios_logados")
-                    .doc(usuarioCriado.uid)
-                    .set({
-                        nome: nome,
-                        sobrenome: sobrenome,
-                        idade: idade,
-                        cpf_cnpj: cpfCnpj,
-                        email: email,
-                        termos_aceitos: true,
-                        versao_termos: "1.0",
-                        data_aceite: firebase.firestore.FieldValue.serverTimestamp(),
-                        criado_em: firebase.firestore.FieldValue.serverTimestamp()
-                    });
-
-                showNotification(
-                    "Cadastro concluído com sucesso!",
-                    "success"
-                );
-
+                showNotification("Cadastro concluído com sucesso!", "success");
                 window.location.href = "investidor.html";
 
             } catch (error) {
-
-                console.error("Erro no cadastro:", error);
-
-                // Evita deixar uma conta recém-criada sem perfil,
-                // quando a gravação no Firestore falha.
-                if (usuarioCriado) {
-                    try {
-                        await usuarioCriado.delete();
-                    } catch (deleteError) {
-                        console.error(
-                            "Não foi possível remover a conta incompleta:",
-                            deleteError
-                        );
-                    }
-                }
+                console.error("Erro no cadastro/recuperação:", error);
 
                 const mensagens = {
-                    "auth/email-already-in-use": "Este e-mail já possui cadastro.",
                     "auth/invalid-email": "Digite um e-mail válido.",
                     "auth/weak-password": "A senha precisa ter pelo menos 6 caracteres.",
+                    "auth/wrong-password": "Este e-mail já existe, mas a senha informada está incorreta. Tente entrar pela tela de login.",
+                    "auth/invalid-credential": "Não foi possível confirmar a conta. Confira o e-mail e a senha.",
                     "auth/network-request-failed": "Verifique sua conexão com a internet.",
-                    "permission-denied": "O Firestore bloqueou a gravação. Confira as regras de segurança."
+                    "permission-denied": "O Firestore bloqueou a gravação. Precisamos conferir as regras de segurança."
                 };
 
                 showNotification(
-                    mensagens[error.code] ||
-                    error.message ||
-                    "Não foi possível concluir o cadastro.",
+                    mensagens[error.code] || error.message || "Não foi possível concluir o cadastro.",
                     "error"
                 );
 
+            } finally {
                 if (botao) {
                     botao.disabled = false;
                     botao.textContent = "Aceitar e finalizar cadastro";
                 }
             }
-
         });
     }
+
 
 
     // ======================================
