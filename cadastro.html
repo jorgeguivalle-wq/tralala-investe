@@ -1,113 +1,209 @@
 
-<form id="cadastroForm">
+<!DOCTYPE html>
+<html lang="pt-BR">
 
-    <div id="dadosCadastro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <div class="form-group">
-            <label for="nome">Nome</label>
-            <input id="nome" type="text" required>
-        </div>
+    <title>Cadastro | Tralalá Invest</title>
 
-        <div class="form-group">
-            <label for="sobrenome">Sobrenome</label>
-            <input id="sobrenome" type="text" required>
-        </div>
+    <link rel="stylesheet" href="./style.css">
 
-        <div class="form-group">
-            <label for="idade">Idade</label>
-            <input id="idade" type="number" min="18" required>
-        </div>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-        <div class="form-group">
-            <label for="cpf_cnpj">CPF ou CNPJ</label>
-            <input id="cpf_cnpj" type="text" required>
-        </div>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
 
-        <div class="form-group">
-            <label for="email">E-mail</label>
-            <input id="email" type="email" required>
-        </div>
+<body>
 
-        <div class="form-group">
-            <label for="senha">Senha</label>
-            <input id="senha" type="password" minlength="6" required>
-        </div>
+    <form id="cadastroForm">
 
-        <button type="button" id="continuarTermos" class="auth-button">
-            Continuar
-        </button>
+        <div id="dadosCadastro">
 
-    </div>
+            <h2>Crie sua conta</h2>
+            <p>Comece sua jornada com o Tralalá Invest.</p>
 
-    <section id="etapaTermos" hidden>
+            <div class="form-group">
+                <label for="nome">Nome</label>
+                <input
+                    id="nome"
+                    name="nome"
+                    type="text"
+                    placeholder="Digite seu nome"
+                    autocomplete="given-name"
+                    required
+                >
+            </div>
 
-        <h2>Termos e condições</h2>
+            <div class="form-group">
+                <label for="sobrenome">Sobrenome</label>
+                <input
+                    id="sobrenome"
+                    name="sobrenome"
+                    type="text"
+                    placeholder="Digite seu sobrenome"
+                    autocomplete="family-name"
+                    required
+                >
+            </div>
 
-        <p>
-            Antes de concluir seu cadastro, leia as condições
-            de utilização do Tralalá Invest.
-        </p>
+            <div class="form-group">
+                <label for="idade">Idade</label>
+                <input
+                    id="idade"
+                    name="idade"
+                    type="number"
+                    min="18"
+                    step="1"
+                    placeholder="Sua idade"
+                    required
+                >
+            </div>
 
-        <div class="termos-conteudo">
-            <h3>1. Sobre a plataforma</h3>
-            <p>
-                O Tralalá Invest é uma iniciativa do Grupo Tralalá
-                destinada à apresentação de projetos e informações
-                financeiras.
+            <div class="form-group">
+                <label for="cpf_cnpj">CPF ou CNPJ</label>
+                <input
+                    id="cpf_cnpj"
+                    name="cpf_cnpj"
+                    type="text"
+                    placeholder="Digite seu CPF ou CNPJ"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="email">E-mail</label>
+                <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="seuemail@exemplo.com"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="senha">Senha</label>
+                <input
+                    id="senha"
+                    name="senha"
+                    type="password"
+                    minlength="6"
+                    placeholder="Crie uma senha"
+                    autocomplete="new-password"
+                    required
+                >
+            </div>
+
+            <button
+                type="button"
+                id="continuarTermos"
+                class="auth-button"
+            >
+                Continuar
+            </button>
+
+            <p class="cadastro-login">
+                Já possui uma conta?
+                <a href="./login.html">Entrar</a>
             </p>
 
-            <h3>2. Cadastro</h3>
-            <p>
-                O usuário declara fornecer informações verdadeiras,
-                completas e atualizadas.
-            </p>
-
-            <h3>3. Segurança</h3>
-            <p>
-                O usuário é responsável por proteger suas credenciais
-                e manter sua senha em sigilo.
-            </p>
-
-            <h3>4. Investimentos e riscos</h3>
-            <p>
-                Nenhuma rentabilidade é garantida. Qualquer eventual
-                oferta de investimento dependerá de documentação
-                própria e cumprimento das exigências legais aplicáveis.
-            </p>
-
-            <h3>5. Privacidade</h3>
-            <p>
-                Os dados pessoais serão tratados conforme a legislação
-                de proteção de dados aplicável. Consulte também nossa
-                política de privacidade.
-            </p>
-
-            <h3>6. Responsabilidades</h3>
-            <p>
-                O usuário deverá utilizar a plataforma de maneira
-                responsável e legal.
-            </p>
-
-            <h3>7. Atualizações</h3>
-            <p>
-                Os termos poderão ser atualizados, com comunicação
-                aos usuários quando necessário.
-            </p>
         </div>
 
-        <label class="acceptance">
-            <input type="checkbox" id="aceitoTermos">
-            Li e aceito os termos e condições do Tralalá Invest.
-        </label>
+        <section id="etapaTermos" hidden>
 
-        <button type="submit" class="auth-button">
-            Aceitar e finalizar cadastro
-        </button>
+            <h2>Termos e condições</h2>
 
-        <button type="button" id="voltarCadastro" class="auth-button">
-            Voltar aos meus dados
-        </button>
+            <p>
+                Antes de concluir seu cadastro, leia as condições
+                de utilização do Tralalá Invest.
+            </p>
 
-    </section>
+            <div class="termos-conteudo">
 
-</form>
+                <h3>1. Sobre a plataforma</h3>
+                <p>
+                    O Tralalá Invest é uma iniciativa do Grupo Tralalá
+                    destinada à apresentação de projetos e informações
+                    financeiras.
+                </p>
+
+                <h3>2. Cadastro</h3>
+                <p>
+                    O usuário declara fornecer informações verdadeiras,
+                    completas e atualizadas.
+                </p>
+
+                <h3>3. Segurança</h3>
+                <p>
+                    O usuário é responsável por proteger suas credenciais
+                    e manter sua senha em sigilo.
+                </p>
+
+                <h3>4. Investimentos e riscos</h3>
+                <p>
+                    Nenhuma rentabilidade é garantida. Qualquer eventual
+                    oferta de investimento dependerá de documentação
+                    própria e cumprimento das exigências legais aplicáveis.
+                </p>
+
+                <h3>5. Privacidade</h3>
+                <p>
+                    Os dados pessoais serão tratados conforme a legislação
+                    de proteção de dados aplicável. Consulte também nossa
+                    política de privacidade.
+                </p>
+
+                <h3>6. Responsabilidades</h3>
+                <p>
+                    O usuário deverá utilizar a plataforma de maneira
+                    responsável e legal.
+                </p>
+
+                <h3>7. Atualizações</h3>
+                <p>
+                    Os termos poderão ser atualizados, com comunicação
+                    aos usuários quando necessário.
+                </p>
+
+            </div>
+
+            <label class="acceptance">
+                <input
+                    type="checkbox"
+                    id="aceitoTermos"
+                    required
+                >
+                Li e aceito os termos e condições do Tralalá Invest.
+            </label>
+
+            <button type="submit" class="auth-button">
+                Aceitar e finalizar cadastro
+            </button>
+
+            <button
+                type="button"
+                id="voltarCadastro"
+                class="auth-button"
+            >
+                Voltar aos meus dados
+            </button>
+
+        </section>
+
+    </form>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+    <!-- JavaScript do projeto -->
+    <script src="./script.js"></script>
+
+</body>
+</html>
