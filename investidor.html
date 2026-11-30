@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+
+    <title>Área do Investidor | Tralalá Invest</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --pink: #e83e91;
+            --pink-dark: #cc287b;
+            --pink-light: #fff0f7;
+            --background: #f8f7fa;
+            --text: #302631;
+            --muted: #85808a;
+            --border: #eee8ee;
+            --white: #fff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--background);
+            color: var(--text);
+            font-family: Arial, sans-serif;
+        }
+
+        button {
+            font: inherit;
+        }
+
+        .dashboard-header {
+            height: 76px;
+            padding: 0 5%;
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .dashboard-logo {
+            color: var(--pink);
+            font-size: 23px;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .header-user {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            background: var(--pink-light);
+            color: var(--pink);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .user-label {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .logout-button {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 10px 13px;
+            color: #777;
+            cursor: pointer;
+        }
+
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 235px minmax(0, 1fr);
+            min-height: calc(100vh - 76px);
+        }
+
+        .sidebar {
+            background: white;
+            border-right: 1px solid var(--border);
+            padding: 30px 17px;
+        }
+
+        .sidebar-label {
+            margin: 0 0 15px 12px;
+            color: #aaa;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 12px;
+            margin-bottom: 6px;
+            color: #777;
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 9px;
+        }
+
+        .sidebar-link.active,
+        .sidebar-link:hover {
+            background: var(--pink-light);
+            color: var(--pink);
+        }
+
+        .sidebar-link i {
+            width: 18px;
+            height: 18px;
+        }
+
+        .dashboard-content {
+            padding: 35px 4%;
+            max-width: 1500px;
+            width: 100%;
+        }
+
+        .welcome h1 {
+            font-size: 28px;
+            margin: 0 0 9px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            margin: 0 0 30px;
+            font-size: 14px;
+        }
+
+        .demo-notice {
+            padding: 14px 17px;
+            background: #fff8e9;
+            border: 1px solid #f2dfb6;
+            border-radius: 11px;
+            color: #866328;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .section-heading {
+            margin: 28px 0 15px;
+            font-size: 17px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 17px;
+        }
+
+        .summary-card {
+            padding: 23px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+        }
+
+        .summary-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .summary-icon {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            color: var(--pink);
+            background: var(--pink-light);
+        }
+
+        .summary-value {
+            font-size: 26px;
+            font-weight: 800;
+            margin-top: 22px;
+        }
+
+        .summary-description {
+            color: #aaa;
+            font-size: 11px;
+            margin-top: 7px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 18px;
+            margin-top: 22px;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 24px;
+        }
+
+        .panel h2 {
+            font-size: 17px;
+            margin: 0 0 10px;
+        }
+
+        .panel-description {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .empty-state {
+            padding: 35px 10px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .empty-state i {
+            width: 38px;
+            height: 38px;
+            color: var(--pink);
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .profile-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .profile-row:last-child {
+            border-bottom: none;
+        }
+
+        .profile-label {
+            color: var(--muted);
+        }
+
+        .profile-value {
+            text-align: right;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .account-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 10px;
+            background: #f0faf3;
+            color: #31834b;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .dashboard-footer {
+            text-align: center;
+            padding: 30px 10px;
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        @media (max-width: 950px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: flex;
+                overflow-x: auto;
+                gap: 5px;
+                padding: 12px;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .sidebar-label {
+                display: none;
+            }
+
+            .sidebar-link {
+                white-space: nowrap;
+                margin: 0;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .dashboard-content {
+                padding: 25px 17px;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome h1 {
+                font-size: 23px;
+            }
+
+            .header-user > div:not(.user-avatar) {
+                display: none;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .dashboard-header {
+                padding: 0 15px;
+            }
+
+            .dashboard-logo {
+                font-size: 19px;
+            }
+
+            .logout-button {
+                padding: 9px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="dashboard-header">
+
+    <a href="index.html" class="dashboard-logo">
+        Tralalá Invest
+    </a>
+
+    <div class="header-user">
+
+        <div class="user-avatar">
+            <i data-lucide="user-round"></i>
+        </div>
+
+        <div>
+            <span class="user-name" id="nomeUsuario">Carregando...</span>
+            <span class="user-label">Área do investidor</span>
+        </div>
+
+        <button class="logout-button" type="button" data-logout>
+            <i data-lucide="log-out"></i>
+            Sair
+        </button>
+
+    </div>
+
+</header>
+
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+
+        <p class="sidebar-label">Minha plataforma</p>
+
+        <a href="#inicio" class="sidebar-link active">
+            <i data-lucide="layout-dashboard"></i>
+            Visão geral
+        </a>
+
+        <a href="#investimentos" class="sidebar-link">
+            <i data-lucide="chart-no-axes-combined"></i>
+            Investimentos
+        </a>
+
+        <a href="#historico" class="sidebar-link">
+            <i data-lucide="history"></i>
+            Histórico
+        </a>
+
+        <a href="#perfil" class="sidebar-link">
+            <i data-lucide="user-round"></i>
+            Meu cadastro
+        </a>
+
+    </aside>
+
+    <main class="dashboard-content" id="inicio">
+
+        <section class="welcome">
+
+            <h1>Olá, <span id="nomeSaudacao">investidor</span>!</h1>
+
+            <p>
+                Bem-vindo ao seu espaço exclusivo no Tralalá Invest.
+            </p>
+
+        </section>
+
+        <div class="demo-notice">
+            <strong>Ambiente demonstrativo:</strong>
+            os indicadores financeiros abaixo são apenas exemplos visuais.
+            Nenhum saldo, rendimento ou investimento real está sendo apresentado.
+        </div>
+
+        <h2 class="section-heading">Resumo da conta</h2>
+
+        <section class="summary-grid">
+
+            <article class="summary-card">
+                <div class="summary-top">
+                    Saldo disponível
+                    <span class="summary-icon">
+                        <i data-lucide="wallet"></i>
+                    </span>
+                </div>
+
+                <div class="summary-value">R$ 0,00</div>
+
+                <div class="summary-description">
+                    Nenhum saldo financeiro registrado
+                </div>
+            </article>
+
+            <article class="summary-card">
+                <div class="summary-top">
+                    Total investido
+                    <span class="summary-icon">
+                        <i data-lucide="chart-no-axes-combined"></i>
+                    </span>
+                </div>
+
+                <div class="summary-value">R$ 0,00</div>
+
+                <div class="summary-description">
+                    Nenhuma operação registrada
+                </div>
+            </article>
+
+            <article class="summary-card">
+                <div class="summary-top">
+                    Rendimentos
+                    <span class="summary-icon">
+                        <i data-lucide="trending-up"></i>
+                    </span>
+                </div>
+
+                <div class="summary-value">R$ 0,00</div>
+
+                <div class="summary-description">
+                    Sem rendimentos registrados
+                </div>
+            </article>
+
+        </section>
+
+        <section class="dashboard-grid">
+
+            <article class="panel" id="investimentos">
+
+                <h2>Meus investimentos</h2>
+
+                <p class="panel-description">
+                    Aqui serão exibidos os investimentos vinculados
+                    à sua conta, quando essa funcionalidade estiver
+                    disponível e devidamente habilitada.
+                </p>
+
+                <div class="empty-state">
+                    <i data-lucide="chart-no-axes-combined"></i>
+
+                    <strong>Nenhum investimento cadastrado</strong>
+
+                    <p>
+                        Quando houver operações disponíveis,
+                        elas aparecerão nesta área.
+                    </p>
+                </div>
+
+            </article>
+
+            <article class="panel" id="perfil">
+
+                <h2>Meu cadastro</h2>
+
+                <p class="panel-description">
+                    Informações básicas da sua conta.
+                </p>
+
+                <div class="profile-row">
+                    <span class="profile-label">Nome</span>
+                    <span class="profile-value" id="perfilNome">Carregando...</span>
+                </div>
+
+                <div class="profile-row">
+                    <span class="profile-label">Sobrenome</span>
+                    <span class="profile-value" id="perfilSobrenome">—</span>
+                </div>
+
+                <div class="profile-row">
+                    <span class="profile-label">E-mail</span>
+                    <span class="profile-value" id="perfilEmail">Carregando...</span>
+                </div>
+
+                <div class="profile-row">
+                    <span class="profile-label">Situação cadastral</span>
+                    <span class="account-status">Conta cadastrada</span>
+                </div>
+
+            </article>
+
+        </section>
+
+        <section class="panel" id="historico" style="margin-top: 20px;">
+
+            <h2>Histórico de movimentações</h2>
+
+            <p class="panel-description">
+                Consulte futuramente os registros de operações
+                vinculadas à sua conta.
+            </p>
+
+            <div class="empty-state">
+                <i data-lucide="receipt-text"></i>
+
+                <strong>Nenhuma movimentação encontrada</strong>
+
+                <p>
+                    Seu histórico aparecerá aqui quando houver
+                    registros disponíveis.
+                </p>
+            </div>
+
+        </section>
+
+        <footer class="dashboard-footer">
+            Tralalá Invest · Uma iniciativa do Grupo Tralalá
+            <br>
+            <span data-year></span>
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="script.js"></script>
+
+<script>
+    // Preenche os dados do painel depois que o Firebase confirmar o login.
+    // O script principal também verifica a autenticação e o cadastro.
+    document.addEventListener("DOMContentLoaded", () => {
+        if (!window.firebase || !firebase.apps.length) return;
+
+        firebase.auth().onAuthStateChanged(async (usuario) => {
+            if (!usuario) return;
+
+            try {
+                const documento = await firebase.firestore()
+                    .collection("usuarios_logados")
+                    .doc(usuario.uid)
+                    .get();
+
+                if (!documento.exists) return;
+
+                const dados = documento.data();
+
+                const nome = dados.nome || "Investidor";
+                const sobrenome = dados.sobrenome || "";
+
+                document.getElementById("nomeUsuario").textContent = nome;
+                document.getElementById("nomeSaudacao").textContent = nome;
+                document.getElementById("perfilNome").textContent = nome;
+                document.getElementById("perfilSobrenome").textContent = sobrenome;
+                document.getElementById("perfilEmail").textContent = dados.email || usuario.email || "—";
+
+            } catch (erro) {
+                console.error("Erro ao carregar perfil:", erro);
+            }
+        });
+    });
+</script>
+
+</body>
+</html>
