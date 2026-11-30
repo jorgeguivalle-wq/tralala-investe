@@ -734,135 +734,196 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="./script.js"></script>
+  
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-    if (!window.firebase || !firebase.apps.length) return;
-
-    firebase.auth().onAuthStateChanged(async (usuario) => {
-        if (!usuario) return;
-
-        try {
-            const documento = await firebase.firestore()
-                .collection("usuarios_logados")
-                .doc(usuario.uid)
-                .get();
-
-            if (!documento.exists) return;
-
-            const dados = documento.data();
-
-            document.getElementById("nomeUsuario").textContent =
-                dados.nome || "Investidor";
-
-            document.getElementById("nomeSaudacao").textContent =
-                dados.nome || "Investidor";
-
-            document.getElementById("perfilNome").textContent =
-                dados.nome || "—";
-
-            document.getElementById("perfilSobrenome").textContent =
-                dados.sobrenome || "—";
-
-            document.getElementById("perfilEmail").textContent =
-                dados.email || usuario.email || "—";
-
-        } catch (erro) {
-            console.error("Erro ao carregar perfil:", erro);
-        }
-    });
-});
-</script>
-
-<!-- Modal de compra de créditos -->
-<div class="credit-modal" id="modalCreditos" hidden>
-    <div class="credit-modal-content">
-        <button type="button" class="credit-close"
-            id="fecharCreditos" aria-label="Fechar">
-            &times;
-        </button>
-
-        <span class="credit-label">TRALALÁ INVEST</span>
-        <h2>Comprar créditos</h2>
-        <p class="credit-description">
-            Escolha um dos pacotes disponíveis.
-        </p>
-
-        <div id="listaPacotes" class="credit-packages">
-            <p>Carregando pacotes...</p>
-        </div>
-
-        <p id="mensagemCreditos" class="credit-message"></p>
-    </div>
-</div>
-
-<script src="https://unpkg.com/lucide@latest"></script>
-<script>
-    lucide.createIcons();
-</script>
-
-
-
-</script>
-
-<script>
-    // Preenche os dados do painel depois que o Firebase confirmar o login.
-    // O script principal também verifica a autenticação e o cadastro.
-    document.addEventListener("DOMContentLoaded", () => {
-        if (!window.firebase || !firebase.apps.length) return;
-
-        firebase.auth().onAuthStateChanged(async (usuario) => {
-            if (!usuario) return;
-
-            try {
-                const documento = await firebase.firestore()
-                    .collection("usuarios_logados")
-                    .doc(usuario.uid)
-                    .get();
-
-                if (!documento.exists) return;
-
-                const dados = documento.data();
-
-                const nome = dados.nome || "Investidor";
-                const sobrenome = dados.sobrenome || "";
-
-                document.getElementById("nomeUsuario").textContent = nome;
-                document.getElementById("nomeSaudacao").textContent = nome;
-                document.getElementById("perfilNome").textContent = nome;
-                document.getElementById("perfilSobrenome").textContent = sobrenome;
-                document.getElementById("perfilEmail").textContent = dados.email || usuario.email || "—";
-
-            } catch (erro) {
-                console.error("Erro ao carregar perfil:", erro);
-            }
-        });
-    });
-</script>
+<!-- Script principal: login, cadastro, perfil e proteção -->
+<script src="./script.js"></script>
 
 <!-- MODAL DE COMPRA DE CRÉDITOS -->
 <div class="credit-modal" id="modalCreditos" hidden>
     <div class="credit-modal-content">
 
-        <button type="button" class="credit-close" id="fecharCreditos" aria-label="Fechar">
+        <button
+            type="button"
+            class="credit-close"
+            id="fecharCreditos"
+            aria-label="Fechar"
+        >
             &times;
         </button>
 
         <span class="credit-label">TRALALÁ INVEST</span>
+
         <h2>Comprar créditos</h2>
+
         <p class="credit-description">
             Escolha um dos pacotes disponíveis.
         </p>
 
         <div id="listaPacotes" class="credit-packages">
-            <p>Carregando pacotes...</p>
+            <p>Os pacotes serão carregados ao abrir esta janela.</p>
         </div>
 
         <p id="mensagemCreditos" class="credit-message"></p>
 
     </div>
 </div>
+
+<!-- FUNCIONAMENTO DA COMPRA DE CRÉDITOS -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const abrir = document.getElementById("abrirCreditos");
+    const fechar = document.getElementById("fecharCreditos");
+    const modal = document.getElementById("modalCreditos");
+    const lista = document.getElementById("listaPacotes");
+    const mensagem = document.getElementById("mensagemCreditos");
+
+    if (!abrir || !fechar || !modal || !lista || !mensagem) return;
+
+    const formatarMoeda = valor => Number(valor).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+    });
+
+    abrir.addEventListener("click", async () => {
+
+        modal.hidden = false;
+        lista.textContent = "Carregando pacotes...";
+        mensagem.textContent = "";
+
+        const usuario = firebase.auth().currentUser;
+
+        if (!usuario) {
+            lista.textContent = "Faça login para consultar os pacotes.";
+            return;
+        }
+
+        try {
+            const snapshot = await firebase.firestore()
+                .collection("pacotes_creditos")
+                .where("ativo", "==", true)
+                .get();
+
+            lista.innerHTML = "";
+
+            if (snapshot.empty) {
+                lista.textContent = "Nenhum pacote disponível no momento.";
+                return;
+            }
+
+            snapshot.forEach(doc => {
+
+                const pacote = doc.data();
+                const quantidade = Number(pacote.quantidade);
+                const preco = Number(pacote.preco);
+
+                if (
+                    !pacote.nome ||
+                    !Number.isInteger(quantidade) ||
+                    quantidade <= 0 ||
+                    !Number.isFinite(preco) ||
+                    preco <= 0
+                ) return;
+
+                const card = document.createElement("article");
+                card.className = "credit-package";
+
+                const titulo = document.createElement("h3");
+                titulo.textContent = pacote.nome;
+
+                const qtd = document.createElement("div");
+                qtd.className = "credit-quantity";
+                qtd.textContent =
+                    quantidade.toLocaleString("pt-BR") + " créditos";
+
+                const valor = document.createElement("div");
+                valor.className = "credit-price";
+                valor.textContent = formatarMoeda(preco);
+
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.className = "credit-buy";
+                botao.textContent = "Solicitar compra";
+
+                botao.addEventListener("click", async () => {
+
+                    botao.disabled = true;
+                    botao.textContent = "Registrando...";
+
+                    try {
+                        const pedido = await firebase.firestore()
+                            .collection("compras_creditos")
+                            .add({
+                                uid: usuario.uid,
+                                pacote_id: doc.id,
+                                pacote_nome: pacote.nome,
+                                quantidade: quantidade,
+                                preco: preco,
+                                status: "pendente",
+                                criado_em: firebase.firestore.FieldValue.serverTimestamp()
+                            });
+
+                        mensagem.style.color = "#31834b";
+                        mensagem.textContent =
+                            "Pedido " + pedido.id +
+                            " registrado. Aguardando confirmação do pagamento.";
+
+                        botao.textContent = "Pedido registrado";
+
+                    } catch (erro) {
+
+                        console.error("Erro ao registrar pedido:", erro);
+
+                        mensagem.style.color = "#c92775";
+                        mensagem.textContent =
+                            "Não foi possível registrar o pedido. Tente novamente.";
+
+                        botao.disabled = false;
+                        botao.textContent = "Solicitar compra";
+                    }
+                });
+
+                card.append(titulo, qtd, valor, botao);
+                lista.appendChild(card);
+            });
+
+            if (!lista.children.length) {
+                lista.textContent = "Não há pacotes válidos disponíveis.";
+            }
+
+        } catch (erro) {
+
+            console.error("Erro ao carregar pacotes:", erro);
+
+            lista.textContent =
+                "Erro ao carregar os pacotes. Tente novamente.";
+        }
+    });
+
+    fechar.addEventListener("click", () => {
+        modal.hidden = true;
+    });
+
+    modal.addEventListener("click", evento => {
+        if (evento.target === modal) {
+            modal.hidden = true;
+        }
+    });
+
+});
+</script>
+
+<!-- ÍCONES -->
+<script>
+if (window.lucide) {
+    lucide.createIcons();
+}
+</script>
 
 </body>
 </html>
