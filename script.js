@@ -14,12 +14,17 @@ document.addEventListener("DOMContentLoaded", () => {
     // ======================================
 
     const firebaseConfig = {
-        apiKey: "COLE_SUA_API_KEY",
-        authDomain: "tralala-invest.firebaseapp.com",
-        projectId: "tralala-invest",
-        storageBucket: "COLE_SEU_STORAGE_BUCKET",
-        messagingSenderId: "COLE_SEU_MESSAGING_SENDER_ID",
-        appId: "COLE_SEU_APP_ID"
+       
+const firebaseConfig = {
+    apiKey: "AIzaSyCeO1q3uofv4KUp38xwOk1EyBpdf3PDrQc",
+    authDomain: "tralala-invest.firebaseapp.com",
+    projectId: "tralala-invest",
+    storageBucket: "tralala-invest.firebasestorage.app",
+    messagingSenderId: "642386773134",
+    appId: "1:642386773134:web:a7f32d962d369d5abf35df",
+    measurementId: "G-DZ6YNLZHH1"
+};
+
     };
 
     let auth = null;
