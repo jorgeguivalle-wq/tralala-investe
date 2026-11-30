@@ -1105,3 +1105,25 @@ img {
         transform: none;
     }
 }
+
+.visual-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.investment-hero-image {
+    display: block;
+    width: 100%;
+    max-width: 650px;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 45px rgba(232, 62, 145, .16));
+}
+
+@media (max-width: 750px) {
+    .investment-hero-image {
+        max-width: 100%;
+    }
+}
