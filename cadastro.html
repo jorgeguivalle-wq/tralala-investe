@@ -1,256 +1,113 @@
 
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#ffffff">
-    <title>Criar conta | Tralalá Invest</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
+<form id="cadastroForm">
 
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: #fff7fb;
-            font-family: Arial, sans-serif;
-            color: #29212a;
-        }
+    <div id="dadosCadastro">
 
-        .auth-header {
-            padding: 22px 7%;
-            background: white;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #f4e5ed;
-        }
+        <div class="form-group">
+            <label for="nome">Nome</label>
+            <input id="nome" type="text" required>
+        </div>
 
-        .auth-logo {
-            color: #e83e91;
-            font-size: 23px;
-            font-weight: 800;
-            text-decoration: none;
-        }
+        <div class="form-group">
+            <label for="sobrenome">Sobrenome</label>
+            <input id="sobrenome" type="text" required>
+        </div>
 
-        .auth-header a:last-child {
-            color: #e83e91;
-            text-decoration: none;
-            font-weight: bold;
-        }
+        <div class="form-group">
+            <label for="idade">Idade</label>
+            <input id="idade" type="number" min="18" required>
+        </div>
 
-        .auth-container {
-            width: min(92%, 500px);
-            margin: 45px auto;
-            padding: 38px;
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 12px 40px rgba(80, 30, 60, .08);
-            box-sizing: border-box;
-        }
+        <div class="form-group">
+            <label for="cpf_cnpj">CPF ou CNPJ</label>
+            <input id="cpf_cnpj" type="text" required>
+        </div>
 
-        .auth-container h1 {
-            margin: 0 0 10px;
-            font-size: 29px;
-        }
+        <div class="form-group">
+            <label for="email">E-mail</label>
+            <input id="email" type="email" required>
+        </div>
 
-        .auth-description {
-            color: #777;
-            line-height: 1.6;
-            margin-bottom: 28px;
-        }
+        <div class="form-group">
+            <label for="senha">Senha</label>
+            <input id="senha" type="password" minlength="6" required>
+        </div>
 
-        .form-group {
-            margin-bottom: 17px;
-        }
+        <button type="button" id="continuarTermos" class="auth-button">
+            Continuar
+        </button>
 
-        .form-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-size: 14px;
-            font-weight: bold;
-        }
+    </div>
 
-        .form-group input {
-            width: 100%;
-            padding: 14px;
-            border: 1px solid #e8dce3;
-            border-radius: 10px;
-            font-size: 15px;
-            box-sizing: border-box;
-            outline: none;
-        }
+    <section id="etapaTermos" hidden>
 
-        .form-group input:focus {
-            border-color: #e83e91;
-            box-shadow: 0 0 0 3px rgba(232, 62, 145, .10);
-        }
+        <h2>Termos e condições</h2>
 
-        .auth-button {
-            width: 100%;
-            padding: 16px;
-            margin-top: 10px;
-            border: 0;
-            border-radius: 10px;
-            background: #e83e91;
-            color: white;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .auth-button:hover {
-            background: #cc287b;
-        }
-
-        .auth-footer {
-            text-align: center;
-            margin-top: 24px;
-            color: #777;
-            font-size: 14px;
-        }
-
-        .auth-footer a {
-            color: #e83e91;
-            font-weight: bold;
-            text-decoration: none;
-        }
-
-        .security-note {
-            margin-top: 22px;
-            padding: 13px;
-            background: #fff4f9;
-            border-radius: 10px;
-            color: #76566a;
-            font-size: 12px;
-            line-height: 1.5;
-        }
-
-        @media (max-width: 500px) {
-            .auth-container {
-                padding: 25px 20px;
-                margin: 25px auto;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <header class="auth-header">
-        <a href="index.html" class="auth-logo">Tralalá Invest</a>
-        <a href="login.html">Já tenho uma conta</a>
-    </header>
-
-    <main class="auth-container">
-
-        <h1>Crie sua conta</h1>
-
-        <p class="auth-description">
-            Comece sua jornada com o Tralalá Invest.
-            Preencha seus dados para continuar.
+        <p>
+            Antes de concluir seu cadastro, leia as condições
+            de utilização do Tralalá Invest.
         </p>
 
-        <form id="cadastroForm">
+        <div class="termos-conteudo">
+            <h3>1. Sobre a plataforma</h3>
+            <p>
+                O Tralalá Invest é uma iniciativa do Grupo Tralalá
+                destinada à apresentação de projetos e informações
+                financeiras.
+            </p>
 
-            <div class="form-group">
-                <label for="nome">Nome</label>
-                <input
-                    type="text"
-                    id="nome"
-                    name="nome"
-                    placeholder="Seu primeiro nome"
-                    autocomplete="given-name"
-                    required
-                >
-            </div>
+            <h3>2. Cadastro</h3>
+            <p>
+                O usuário declara fornecer informações verdadeiras,
+                completas e atualizadas.
+            </p>
 
-            <div class="form-group">
-                <label for="sobrenome">Sobrenome</label>
-                <input
-                    type="text"
-                    id="sobrenome"
-                    name="sobrenome"
-                    placeholder="Seu sobrenome"
-                    autocomplete="family-name"
-                    required
-                >
-            </div>
+            <h3>3. Segurança</h3>
+            <p>
+                O usuário é responsável por proteger suas credenciais
+                e manter sua senha em sigilo.
+            </p>
 
-            <div class="form-group">
-                <label for="idade">Idade</label>
-                <input
-                    type="number"
-                    id="idade"
-                    name="idade"
-                    min="18"
-                    max="120"
-                    placeholder="Sua idade"
-                    required
-                >
-            </div>
+            <h3>4. Investimentos e riscos</h3>
+            <p>
+                Nenhuma rentabilidade é garantida. Qualquer eventual
+                oferta de investimento dependerá de documentação
+                própria e cumprimento das exigências legais aplicáveis.
+            </p>
 
-            <div class="form-group">
-                <label for="cpf_cnpj">CPF ou CNPJ</label>
-                <input
-                    type="text"
-                    id="cpf_cnpj"
-                    name="cpf_cnpj"
-                    placeholder="Digite seu CPF ou CNPJ"
-                    autocomplete="off"
-                    required
-                >
-            </div>
+            <h3>5. Privacidade</h3>
+            <p>
+                Os dados pessoais serão tratados conforme a legislação
+                de proteção de dados aplicável. Consulte também nossa
+                política de privacidade.
+            </p>
 
-            <div class="form-group">
-                <label for="email">E-mail</label>
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="seuemail@email.com"
-                    autocomplete="email"
-                    required
-                >
-            </div>
+            <h3>6. Responsabilidades</h3>
+            <p>
+                O usuário deverá utilizar a plataforma de maneira
+                responsável e legal.
+            </p>
 
-            <div class="form-group">
-                <label for="senha">Crie uma senha</label>
-                <input
-                    type="password"
-                    id="senha"
-                    name="senha"
-                    placeholder="Mínimo de 6 caracteres"
-                    minlength="6"
-                    autocomplete="new-password"
-                    required
-                >
-            </div>
-
-            <button type="submit" class="auth-button">
-                Continuar cadastro
-            </button>
-
-        </form>
-
-        <div class="security-note">
-            <strong>Seus dados são importantes.</strong>
-            As informações cadastradas serão utilizadas para
-            identificação e gerenciamento da sua conta.
+            <h3>7. Atualizações</h3>
+            <p>
+                Os termos poderão ser atualizados, com comunicação
+                aos usuários quando necessário.
+            </p>
         </div>
 
-        <div class="auth-footer">
-            Já possui cadastro?
-            <a href="login.html">Entrar na plataforma</a>
-        </div>
+        <label class="acceptance">
+            <input type="checkbox" id="aceitoTermos">
+            Li e aceito os termos e condições do Tralalá Invest.
+        </label>
 
-    </main>
+        <button type="submit" class="auth-button">
+            Aceitar e finalizar cadastro
+        </button>
 
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-    <script src="script.js"></script>
+        <button type="button" id="voltarCadastro" class="auth-button">
+            Voltar aos meus dados
+        </button>
 
-</body>
-</html>
+    </section>
+
+</form>
