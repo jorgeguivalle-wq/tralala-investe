@@ -734,52 +734,75 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="script.js">
-    
-match /pacotes_creditos/{pacoteId} {
-    allow read: if request.auth != null;
-    allow create, update, delete: if adminMaster();
-}
+    <script src="./script.js"></script>
 
-match /compras_creditos/{compraId} {
-    allow create: if usuarioLogado()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly([
-            'uid',
-            'pacote_id',
-            'pacote_nome',
-            'quantidade',
-            'preco',
-            'status',
-            'criado_em'
-        ])
-        && request.resource.data.status == 'pendente'
-        && request.resource.data.quantidade is int
-        && request.resource.data.quantidade > 0
-        && request.resource.data.preco is number
-        && request.resource.data.preco > 0;
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    if (!window.firebase || !firebase.apps.length) return;
 
-    allow read: if adminMaster()
-        || (usuarioLogado() && resource.data.uid == request.auth.uid);
+    firebase.auth().onAuthStateChanged(async (usuario) => {
+        if (!usuario) return;
 
-    // O navegador não confirma pagamentos nem altera pedidos.
-    allow update, delete: if adminMaster();
-}
+        try {
+            const documento = await firebase.firestore()
+                .collection("usuarios_logados")
+                .doc(usuario.uid)
+                .get();
 
-match /carteiras_creditos/{userId} {
-    allow read: if adminMaster() || donoDoCadastro(userId);
-    allow write: if adminMaster();
-}
+            if (!documento.exists) return;
 
-match /movimentacoes_creditos/{movimentacaoId} {
-    allow read: if adminMaster()
-        || (
-            usuarioLogado()
-            && resource.data.uid == request.auth.uid
-        );
+            const dados = documento.data();
 
-    allow write: if adminMaster();
-}
+            document.getElementById("nomeUsuario").textContent =
+                dados.nome || "Investidor";
+
+            document.getElementById("nomeSaudacao").textContent =
+                dados.nome || "Investidor";
+
+            document.getElementById("perfilNome").textContent =
+                dados.nome || "—";
+
+            document.getElementById("perfilSobrenome").textContent =
+                dados.sobrenome || "—";
+
+            document.getElementById("perfilEmail").textContent =
+                dados.email || usuario.email || "—";
+
+        } catch (erro) {
+            console.error("Erro ao carregar perfil:", erro);
+        }
+    });
+});
+</script>
+
+<!-- Modal de compra de créditos -->
+<div class="credit-modal" id="modalCreditos" hidden>
+    <div class="credit-modal-content">
+        <button type="button" class="credit-close"
+            id="fecharCreditos" aria-label="Fechar">
+            &times;
+        </button>
+
+        <span class="credit-label">TRALALÁ INVEST</span>
+        <h2>Comprar créditos</h2>
+        <p class="credit-description">
+            Escolha um dos pacotes disponíveis.
+        </p>
+
+        <div id="listaPacotes" class="credit-packages">
+            <p>Carregando pacotes...</p>
+        </div>
+
+        <p id="mensagemCreditos" class="credit-message"></p>
+    </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+    lucide.createIcons();
+</script>
+
+
 
 </script>
 
