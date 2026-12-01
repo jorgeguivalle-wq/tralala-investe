@@ -150,9 +150,10 @@ th{color:var(--muted);font-weight:500}
     <p class="muted">A cotação definida pelo administrador será identificada separadamente dos indicadores externos.</p>
     <label class="muted">Valor definido por crédito (R$)</label>
     <input class="field" id="creditQuote" type="number" min="0.0001" step="0.0001" placeholder="Ex.: 1.00">
-    <button class="action" id="saveQuote" disabled>Salvar cotação — aguardando backend seguro</button>
-    <div class="notice">A cotação ainda não está ativa. A gravação precisará de validação no servidor e histórico de auditoria.</div>
-  </div>
+    <button class="action" id="saveQuote">Salvar cotação</button>
+<div class="notice" id="quoteMessage">
+  Carregando cotação administrativa...
+</div>
 </section>
 
 <section class="section" id="investments">
@@ -415,7 +416,68 @@ document.addEventListener("DOMContentLoaded", () => {
       element.innerHTML = `<p class="red">${escapeHTML(message)}</p>`;
     }
   }
+// =========================================
+// COTAÇÃO ADMINISTRATIVA
+// =========================================
 
+const cotacaoRef = () => firebase.firestore()
+  .collection("configuracoes")
+  .doc("cotacao_credito");
+
+async function carregarCotacao() {
+  const mensagem = $("quoteMessage");
+
+  try {
+    const doc = await cotacaoRef().get();
+
+    if (doc.exists) {
+      const dados = doc.data();
+      $("creditQuote").value = dados.valor_credito ?? "";
+      mensagem.textContent = dados.valor_credito
+        ? "Cotação atual: " + dinheiro(dados.valor_credito) + " por crédito."
+        : "Nenhuma cotação cadastrada.";
+    } else {
+      mensagem.textContent = "Nenhuma cotação cadastrada ainda.";
+    }
+  } catch (error) {
+    console.error("Erro ao carregar cotação:", error);
+    mensagem.textContent = "Erro ao carregar cotação: " + error.message;
+  }
+}
+
+$("saveQuote")?.addEventListener("click", async () => {
+  const valor = Number($("creditQuote").value);
+  const botao = $("saveQuote");
+  const mensagem = $("quoteMessage");
+
+  if (!Number.isFinite(valor) || valor <= 0) {
+    mensagem.textContent = "Digite um valor maior que zero.";
+    return;
+  }
+
+  botao.disabled = true;
+  mensagem.textContent = "Salvando cotação...";
+
+  try {
+    const usuario = firebase.auth().currentUser;
+
+    await cotacaoRef().set({
+      valor_credito: Number(valor.toFixed(4)),
+      atualizado_em: firebase.firestore.FieldValue.serverTimestamp(),
+      atualizado_por: usuario.uid,
+      administrador: usuario.email
+    }, { merge: true });
+
+    mensagem.textContent =
+      "Cotação salva com sucesso: " + dinheiro(valor) + " por crédito.";
+
+  } catch (error) {
+    console.error("Erro ao salvar cotação:", error);
+    mensagem.textContent = "Erro ao salvar: " + error.message;
+  } finally {
+    botao.disabled = false;
+  }
+});
   async function carregarDados() {
     const db = firebase.firestore();
 
@@ -484,11 +546,99 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
 
-   // Carregar e gerenciar pacotes de créditos
-await carregarPacotes();
+    // Pacotes
+    await carregarPacotes();
 
-   // Modalidades
-await carregarModalidades();
+    // Modalidades
+    await carregarModalidades();
+
+    // =====================================
+    // SOLICITAÇÕES DE COMPRA
+    // =====================================
+
+    if (compras.erro) {
+      erro(
+        "purchasesContent",
+        "Erro ao carregar compras: " + compras.erro
+      );
+    } else {
+      const nomesUsuarios = new Map(
+        usuarios.docs.map(u => [
+          u.id,
+          [u.nome, u.sobrenome].filter(Boolean).join(" ") ||
+          u.email || u.id
+        ])
+      );
+
+      const listaCompras = compras.docs.slice().sort((a, b) => {
+        const dataA = a.criado_em?.toDate?.()?.getTime?.() || 0;
+        const dataB = b.criado_em?.toDate?.()?.getTime?.() || 0;
+        return dataB - dataA;
+      });
+
+      if (!listaCompras.length) {
+        $("purchasesContent").innerHTML =
+          '<p class="muted">Nenhuma solicitação de compra encontrada.</p>';
+      } else {
+        $("purchasesContent").innerHTML = `
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cliente</th>
+                  <th>Pacote</th>
+                  <th>Créditos</th>
+                  <th>Valor</th>
+                  <th>Status</th>
+                  <th>Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${listaCompras.map(c => `
+                  <tr>
+                    <td>${escapeHTML(nomesUsuarios.get(c.uid) || c.uid || "—")}</td>
+                    <td>${escapeHTML(c.pacote_nome || "—")}</td>
+                    <td>${escapeHTML(c.quantidade ?? "—")}</td>
+                    <td>${dinheiro(c.preco)}</td>
+                    <td>${escapeHTML(c.status || "—")}</td>
+                    <td>${dataFormatada(c.criado_em)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    // =====================================
+    // HISTÓRICO DE MOVIMENTAÇÕES
+    // =====================================
+
+    if (movimentacoes.erro) {
+      erro(
+        "historyContent",
+        "Erro ao carregar movimentações: " + movimentacoes.erro
+      );
+    } else {
+      const listaMovimentacoes = movimentacoes.docs.slice().sort((a, b) => {
+        const dataA = a.criado_em?.toDate?.()?.getTime?.() || 0;
+        const dataB = b.criado_em?.toDate?.()?.getTime?.() || 0;
+        return dataB - dataA;
+      });
+
+      tabela(
+        "historyContent",
+        ["Tipo", "Descrição", "Usuário", "Quantidade", "Data"],
+        listaMovimentacoes.map(m => [
+          m.tipo || "—",
+          m.descricao || "—",
+          m.uid || m.email || "—",
+          m.quantidade ?? m.creditos ?? "—",
+          dataFormatada(m.criado_em || m.data)
+        ])
+      );
+    }
   }
   // =========================================
   // GERENCIAMENTO DE PACOTES DE CRÉDITOS
@@ -973,6 +1123,7 @@ savePixQr?.addEventListener("click", async () => {
 
     await carregarDados();
     await carregarQRCodePix();
+    await carregarCotacao();
   });
 });
 
