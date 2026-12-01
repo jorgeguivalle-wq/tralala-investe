@@ -604,41 +604,49 @@ if (loginForm) {
     }
 
 
-    // ======================================
+  
+// ======================================
 // 15. PROTEÇÃO E ALTERNÂNCIA DOS PAINÉIS
 // ======================================
 
 const paginaInvestidor = window.location.pathname.endsWith("investidor.html");
 const paginaAdmin = window.location.pathname.endsWith("admin.html");
 
+// BOTÃO DE ALTERNÂNCIA ENTRE PAINÉIS
 function criarBotaoAlternancia(texto, destino) {
+    const area = document.querySelector(".header-user");
+
+    if (!area || document.getElementById("botaoAlternancia")) return;
+
     const botao = document.createElement("button");
 
+    botao.id = "botaoAlternancia";
     botao.type = "button";
     botao.textContent = texto;
 
     Object.assign(botao.style, {
-        position: "fixed",
-        top: "18px",
-        right: "20px",
-        zIndex: "99999",
-        padding: "12px 18px",
+        position: "static",
+        padding: "9px 12px",
         border: "none",
-        borderRadius: "12px",
-        background: "linear-gradient(135deg, #e83e91, #8b5cf6)",
+        borderRadius: "10px",
+        background: "linear-gradient(120deg, #e83e91, #9b6bff)",
         color: "#fff",
+        fontSize: "12px",
         fontWeight: "700",
+        whiteSpace: "nowrap",
         cursor: "pointer",
-        boxShadow: "0 5px 20px rgba(0,0,0,.2)"
+        marginLeft: "8px",
+        flexShrink: "0"
     });
 
     botao.addEventListener("click", () => {
         window.location.href = destino;
     });
 
-    document.body.appendChild(botao);
+    area.appendChild(botao);
 }
 
+// VERIFICAÇÃO DE AUTENTICAÇÃO
 if (paginaInvestidor || paginaAdmin) {
 
     if (verificarFirebase()) {
@@ -654,7 +662,9 @@ if (paginaInvestidor || paginaAdmin) {
                 usuario.email &&
                 usuario.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-            // PROTEÇÃO DO PAINEL ADMINISTRATIVO
+            // ======================================
+            // PAINEL ADMINISTRATIVO
+            // ======================================
             if (paginaAdmin) {
 
                 if (!ehAdmin || !usuario.emailVerified) {
@@ -663,19 +673,21 @@ if (paginaInvestidor || paginaAdmin) {
                 }
 
                 criarBotaoAlternancia(
-                    "← Painel do cliente",
+                    "Painel do cliente →",
                     "investidor.html"
                 );
 
                 return;
             }
 
+            // ======================================
             // PAINEL DO CLIENTE
+            // ======================================
             if (paginaInvestidor) {
 
                 try {
 
-                    // Administrador pode visualizar o painel do cliente.
+                    // ADMINISTRADOR VISUALIZANDO O PAINEL DE CLIENTE
                     if (ehAdmin) {
 
                         criarBotaoAlternancia(
@@ -686,17 +698,21 @@ if (paginaInvestidor || paginaAdmin) {
                         const nomeUsuario = document.getElementById("nomeUsuario");
                         const nomeSaudacao = document.getElementById("nomeSaudacao");
                         const perfilNome = document.getElementById("perfilNome");
+                        const perfilSobrenome = document.getElementById("perfilSobrenome");
                         const perfilEmail = document.getElementById("perfilEmail");
 
                         if (nomeUsuario) nomeUsuario.textContent = "Administrador";
                         if (nomeSaudacao) nomeSaudacao.textContent = "Administrador";
                         if (perfilNome) perfilNome.textContent = "Administrador";
+                        if (perfilSobrenome) perfilSobrenome.textContent = "Admin Master";
                         if (perfilEmail) perfilEmail.textContent = usuario.email;
 
                         return;
                     }
 
+                    // ======================================
                     // CLIENTE NORMAL
+                    // ======================================
                     const perfil = await db.collection("usuarios_logados")
                         .doc(usuario.uid)
                         .get();
@@ -722,7 +738,9 @@ if (paginaInvestidor || paginaAdmin) {
                     if (nomeSaudacao) nomeSaudacao.textContent = nome;
                     if (perfilNome) perfilNome.textContent = nome;
                     if (perfilSobrenome) perfilSobrenome.textContent = sobrenome;
-                    if (perfilEmail) perfilEmail.textContent = dados.email || usuario.email;
+                    if (perfilEmail) {
+                        perfilEmail.textContent = dados.email || usuario.email;
+                    }
 
                 } catch (error) {
                     console.error("Erro ao verificar painel:", error);
@@ -736,6 +754,8 @@ if (paginaInvestidor || paginaAdmin) {
         });
     }
 }
+
+
 
 
 
