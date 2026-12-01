@@ -28,9 +28,9 @@ const firebaseConfig = {
 
 
     let auth = null;
-    let db = null;
-    let firebaseReady = false;
-
+let db = null;
+let rtdb = null;
+let firebaseReady = false;
     try {
         if (!window.firebase) {
             throw new Error("SDK do Firebase não foi carregado.");
@@ -40,12 +40,12 @@ const firebaseConfig = {
             firebase.initializeApp(firebaseConfig);
         }
 
-        auth = firebase.auth();
-        db = firebase.firestore();
-        const rtdb = firebase.database();
-        firebaseReady = true;
+       auth = firebase.auth();
+db = firebase.firestore();
+rtdb = firebase.database();
+firebaseReady = true;
 
-        console.log("Firebase conectado com sucesso!");
+        console.log("Firebase conectado");
 
     } catch (error) {
         console.error("Erro ao iniciar Firebase:", error);
