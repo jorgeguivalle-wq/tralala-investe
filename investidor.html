@@ -739,33 +739,12 @@
 <script src="./script.js"></script>
 
 <script>
-    // Mostrar e ocultar senha
-    const togglePassword = document.getElementById("togglePassword");
-    const passwordInput = document.getElementById("senha");
-
-    if (togglePassword && passwordInput) {
-    togglePassword.addEventListener("click", () => {
-        const showing = passwordInput.type === "text";
-
-        passwordInput.type = showing ? "password" : "text";
-
-        togglePassword.innerHTML = showing
-            ? '<i data-lucide="eye"></i>'
-            : '<i data-lucide="eye-off"></i>';
-
-        togglePassword.setAttribute(
-            "aria-label",
-            showing ? "Mostrar senha" : "Ocultar senha"
-        );
-
+    document.addEventListener("DOMContentLoaded", () => {
         if (window.lucide) {
-            lucide.createIcons();
+            window.lucide.createIcons();
         }
     });
-}
-        const showing = passwordInput.type === "text";
-
-        passwordInput.type = showing ? "password" : "text";
+</script>
 
         togglePassword.innerHTML = showing
             ? '<i data-lucide="eye"></i>'
