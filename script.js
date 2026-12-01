@@ -40,10 +40,18 @@ let firebaseReady = false;
             firebase.initializeApp(firebaseConfig);
         }
 
-       auth = firebase.auth();
+      
+auth = firebase.auth();
 db = firebase.firestore();
-rtdb = firebase.database();
+
+// Realtime Database é opcional nas páginas que não o utilizam.
+rtdb = typeof firebase.database === "function"
+    ? firebase.database()
+    : null;
+
 firebaseReady = true;
+
+console.log("Firebase conectado");
 
         console.log("Firebase conectado");
 
