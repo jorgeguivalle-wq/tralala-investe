@@ -508,6 +508,34 @@
     }
 }
 
+.status-financeiro {
+    display: inline-block;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status-financeiro.green {
+    color: #16834b;
+    background: #e7f8ee;
+}
+
+.status-financeiro.orange {
+    color: #a9650b;
+    background: #fff3df;
+}
+
+.status-financeiro.red {
+    color: #c52f46;
+    background: #ffe9ed;
+}
+
+.status-financeiro.neutral {
+    color: #777;
+    background: #f0edf2;
+}
+
     </style>
 </head>
 
@@ -641,28 +669,21 @@
 
         <section class="dashboard-grid">
 
-            <article class="panel" id="investimentos">
+            
+<article class="panel" id="investimentos">
+    <h2>Oportunidades de investimento</h2>
 
-                <h2>Meus investimentos</h2>
+    <p class="panel-description">
+        Conheça as modalidades disponíveis e acompanhe
+        a situação financeira de cada negócio.
+    </p>
 
-                <p class="panel-description">
-                    Aqui serão exibidos os investimentos vinculados
-                    à sua conta, quando essa funcionalidade estiver
-                    disponível e devidamente habilitada.
-                </p>
-
-                <div class="empty-state">
-                    <i data-lucide="chart-no-axes-combined"></i>
-
-                    <strong>Nenhum investimento cadastrado</strong>
-
-                    <p>
-                        Quando houver operações disponíveis,
-                        elas aparecerão nesta área.
-                    </p>
-                </div>
-
-            </article>
+    <div id="listaInvestimentos">
+        <div class="empty-state">
+            Carregando modalidades...
+        </div>
+    </div>
+</article>
 
             <article class="panel" id="perfil">
 
@@ -728,6 +749,37 @@
 
 </div>
 
+
+<div class="credit-modal" id="modalInvestir" hidden>
+    <div class="credit-modal-content">
+        <button type="button" class="credit-close"
+            id="fecharInvestimento">&times;</button>
+
+        <span class="credit-label">TRALALÁ INVEST</span>
+        <h2>Realizar investimento</h2>
+
+        <p id="nomeModalidadeInvestir"></p>
+
+        <p>Saldo disponível:
+            <strong id="saldoInvestir">Carregando...</strong>
+            créditos
+        </p>
+
+        <label for="quantidadeInvestir">
+            Quantos créditos deseja investir?
+        </label>
+
+        <input class="field" id="quantidadeInvestir"
+            type="number" min="1" step="1"
+            placeholder="Digite a quantidade">
+
+        <button class="credit-buy" id="confirmarInvestimento">
+            Confirmar investimento
+        </button>
+
+        <p id="mensagemInvestimento" class="credit-message"></p>
+    </div>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1013,5 +1065,133 @@ document.addEventListener("DOMContentLoaded", () => {
 </div>
     </div>
 </div>
+    
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const db = firebase.firestore();
+    const lista = document.getElementById("listaInvestimentos");
+    const modal = document.getElementById("modalInvestir");
+    const fechar = document.getElementById("fecharInvestimento");
+    const nomeModalidade = document.getElementById("nomeModalidadeInvestir");
+    const quantidade = document.getElementById("quantidadeInvestir");
+    const saldo = document.getElementById("saldoInvestir");
+    const mensagem = document.getElementById("mensagemInvestimento");
+
+    let modalidadeSelecionada = null;
+
+    function escapar(valor) {
+        return String(valor ?? "").replace(/[&<>"']/g, c => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;",
+            '"': "&quot;", "'": "&#39;"
+        })[c]);
+    }
+
+    async function carregarInvestimentos() {
+        try {
+            const snapshot = await db.collection("modalidades_investimento")
+                .where("ativo", "==", true)
+                .get();
+
+            lista.innerHTML = "";
+
+            if (snapshot.empty) {
+                lista.innerHTML =
+                    '<div class="empty-state">Nenhuma modalidade disponível.</div>';
+                return;
+            }
+
+            for (const doc of snapshot.docs) {
+                const m = doc.data();
+
+                const financeiro = await db.collection("controle_financeiro")
+                    .doc(doc.id).get();
+
+                const f = financeiro.exists ? financeiro.data() : null;
+
+                let status = "Aguardando dados";
+                let classe = "neutral";
+
+                if (f) {
+                    const receita = Number(f.receita || 0);
+                    const despesas = Number(f.despesas || 0);
+                    const caixa = Number(f.caixa || 0);
+                    const dividas = Number(f.dividas || 0);
+
+                    if (caixa < 0 || (receita < despesas && dividas > caixa)) {
+                        status = "Situação crítica";
+                        classe = "red";
+                    } else if (receita > despesas && caixa >= dividas) {
+                        status = "Saúde financeira positiva";
+                        classe = "green";
+                    } else {
+                        status = "Acompanhamento necessário";
+                        classe = "orange";
+                    }
+                }
+
+                const card = document.createElement("div");
+                card.className = "credit-package";
+                card.style.marginTop = "15px";
+
+                card.innerHTML = `
+                    <h3>${escapar(m.nome)}</h3>
+                    <p>${escapar(m.descricao)}</p>
+                    <p class="status-financeiro ${classe}">
+                        ${status}
+                    </p>
+                    <button class="credit-buy" data-investir="${doc.id}">
+                        Investir
+                    </button>
+                `;
+
+                lista.appendChild(card);
+            }
+
+        } catch (erro) {
+            console.error("Erro ao carregar modalidades:", erro);
+            lista.textContent = "Não foi possível carregar as modalidades.";
+        }
+    }
+
+    lista.addEventListener("click", async event => {
+        const botao = event.target.closest("[data-investir]");
+        if (!botao) return;
+
+        const doc = await db.collection("modalidades_investimento")
+            .doc(botao.dataset.investir).get();
+
+        if (!doc.exists || doc.data().ativo === false) return;
+
+        modalidadeSelecionada = {
+            id: doc.id,
+            nome: doc.data().nome
+        };
+
+        nomeModalidade.textContent = modalidadeSelecionada.nome;
+        quantidade.value = "";
+        mensagem.textContent = "";
+
+        saldo.textContent = "Aguardando conexão com a carteira";
+        modal.hidden = false;
+    });
+
+    fechar.addEventListener("click", () => {
+        modal.hidden = true;
+    });
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) modal.hidden = true;
+    });
+
+    document.getElementById("confirmarInvestimento")
+        .addEventListener("click", () => {
+            mensagem.textContent =
+                "A aplicação será liberada após a conexão segura da carteira.";
+        });
+
+    carregarInvestimentos();
+});
+</script>
+
 </body>
 </html>
