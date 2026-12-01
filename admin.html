@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Master | Tralalá Invest</title>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+:root {
+  --bg:#0d0b13; --panel:#17131f; --panel2:#211a2b;
+  --pink:#e83e91; --purple:#9b6bff; --text:#f8f4fa;
+  --muted:#a99eaf; --border:#30263a; --green:#36c98f;
+  --red:#ff647c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:250px;background:#120f19;border-right:1px solid var(--border);padding:25px 16px;position:fixed;inset:0 auto 0 0;overflow:auto}
+.brand{font-size:22px;font-weight:800;color:var(--pink);margin:0 10px 8px}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:7px;letter-spacing:2px}
+.admin-label{font-size:10px;color:var(--purple);margin:25px 10px 12px;letter-spacing:2px;font-weight:bold}
+.nav{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:10px;color:var(--muted);cursor:pointer;margin:4px 0;font-size:14px;border:0;background:none;width:100%;text-align:left}
+.nav:hover,.nav.active{background:#302039;color:white}
+.nav.active{border-left:3px solid var(--pink)}
+.nav i{width:18px}
+.sidebar-bottom{margin-top:35px;border-top:1px solid var(--border);padding-top:15px}
+.main{margin-left:250px;width:calc(100% - 250px);padding:30px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px}
+.topbar h1{font-size:25px;margin:0}
+.topbar p{color:var(--muted);font-size:13px;margin:7px 0 0}
+.admin-chip{background:#302039;border:1px solid #59304f;border-radius:30px;padding:10px 14px;font-size:12px;color:#ff9dce}
+.section{display:none}
+.section.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:20px 0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:20px}
+.metric-label{color:var(--muted);font-size:12px}
+.metric{font-size:27px;font-weight:800;margin-top:12px}
+.metric-icon{color:var(--pink);margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:22px;margin-top:18px}
+.panel h3{margin:0 0 15px;font-size:16px}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.indicator{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--border)}
+.indicator:last-child{border:0}
+.indicator strong{font-size:18px}
+.status{color:var(--muted);font-size:11px}
+.pink{color:var(--pink)} .green{color:var(--green)} .red{color:var(--red)}
+.action{background:linear-gradient(120deg,var(--pink),#a34ce0);color:white;border:0;border-radius:9px;padding:11px 16px;font-weight:bold;cursor:pointer}
+.action:disabled{opacity:.45;cursor:not-allowed}
+.field{width:100%;background:#100d16;border:1px solid var(--border);color:white;border-radius:9px;padding:12px;margin:7px 0 14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:13px 10px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:500}
+.notice{padding:14px;border:1px solid var(--border);border-radius:10px;margin:10px 0;color:var(--muted);font-size:13px}
+.danger-panel{border-color:#773346}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){
+ .sidebar{width:65px;padding:20px 7px}
+ .brand{font-size:0;margin:0 8px 20px}.brand small{display:none}
+ .nav{justify-content:center;font-size:0;padding:14px 5px}.nav i{width:20px}
+ .admin-label{font-size:0;margin:15px 0}
+ .main{margin-left:65px;width:calc(100% - 65px);padding:18px 12px}
+ .cards{grid-template-columns:1fr 1fr;gap:9px}
+ .card{padding:13px}.metric{font-size:21px}
+ .grid2{grid-template-columns:1fr}
+ .topbar h1{font-size:19px}.admin-chip{font-size:9px;padding:8px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand">TRALALÁ <span style="color:white">INVEST</span>
+    <small>ADMIN MASTER</small>
+  </div>
+  <div class="admin-label">ADMINISTRAÇÃO</div>
+  <button class="nav active" data-page="overview"><i data-lucide="layout-dashboard"></i> Visão geral</button>
+  <button class="nav" data-page="users"><i data-lucide="users"></i> Usuários</button>
+  <button class="nav" data-page="notifications"><i data-lucide="bell"></i> Notificações</button>
+  <button class="nav" data-page="finance"><i data-lucide="chart-no-axes-combined"></i> Financeiro</button>
+  <button class="nav" data-page="investments"><i data-lucide="chart-line"></i> Investimentos</button>
+  <button class="nav" data-page="credits"><i data-lucide="coins"></i> Pacotes de créditos</button>
+  <button class="nav" data-page="purchases"><i data-lucide="shopping-cart"></i> Compras</button>
+  <button class="nav" data-page="history"><i data-lucide="history"></i> Movimentações</button>
+  <div class="admin-label">CONTROLES</div>
+  <button class="nav" data-page="emergency"><i data-lucide="shield-alert"></i> Emergência</button>
+  <div class="sidebar-bottom">
+    <button class="nav" id="logout"><i data-lucide="log-out"></i> Sair</button>
+  </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+  <div>
+    <h1 id="pageTitle">Visão geral</h1>
+    <p>Painel de controle do Tralalá Invest</p>
+  </div>
+  <div class="admin-chip">ADMIN MASTER</div>
+</header>
+
+<section class="section active" id="overview">
+  <h2>Resumo da plataforma</h2>
+  <p class="muted">Indicadores carregados do Firebase.</p>
+  <div class="cards">
+    <div class="card"><i class="metric-icon" data-lucide="users"></i><div class="metric-label">Contas cadastradas</div><div class="metric" id="totalUsers">—</div></div>
+    <div class="card"><i class="metric-icon" data-lucide="wallet"></i><div class="metric-label">Carteiras de créditos</div><div class="metric" id="totalWallets">—</div></div>
+    <div class="card"><i class="metric-icon" data-lucide="shopping-bag"></i><div class="metric-label">Solicitações de compra</div><div class="metric" id="totalPurchases">—</div></div>
+    <div class="card"><i class="metric-icon" data-lucide="chart-line"></i><div class="metric-label">Modalidades cadastradas</div><div class="metric" id="totalInvestments">—</div></div>
+  </div>
+  <div class="panel">
+    <h3>Status do sistema</h3>
+    <div class="indicator"><span>Autenticação Firebase</span><strong class="green" id="authStatus">Verificando...</strong></div>
+    <div class="indicator"><span>Banco de dados</span><strong class="green" id="dbStatus">Verificando...</strong></div>
+    <div class="indicator"><span>Conta administrativa</span><strong id="adminEmail">Verificando...</strong></div>
+  </div>
+</section>
+
+<section class="section" id="users">
+  <h2>Usuários cadastrados</h2>
+  <p class="muted">Consulta dos perfis registrados na plataforma.</p>
+  <div class="panel"><div id="usersContent" class="muted">Carregando usuários...</div></div>
+</section>
+
+<section class="section" id="notifications">
+  <h2>Central de notificações</h2>
+  <p class="muted">Avisos, solicitações e eventos administrativos.</p>
+  <div class="panel" id="notificationsContent"><p class="muted">A central será conectada às notificações do sistema.</p></div>
+</section>
+
+<section class="section" id="finance">
+  <h2>Financeiro e cotação</h2>
+  <p class="muted">Indicadores de referência e cotação administrativa do crédito.</p>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Dólar — USD/BRL</h3>
+      <div class="metric" id="usdRate">—</div>
+      <div class="status" id="usdDate">Cotação externa ainda não conectada</div>
+    </div>
+    <div class="panel">
+      <h3>IPCA</h3>
+      <div class="metric" id="ipcaRate">—</div>
+      <div class="status" id="ipcaDate">Índice externo ainda não conectado</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Cotação administrativa do crédito</h3>
+    <p class="muted">A cotação definida pelo administrador será identificada separadamente dos indicadores externos.</p>
+    <label class="muted">Valor definido por crédito (R$)</label>
+    <input class="field" id="creditQuote" type="number" min="0.0001" step="0.0001" placeholder="Ex.: 1.00">
+    <button class="action" id="saveQuote" disabled>Salvar cotação — aguardando backend seguro</button>
+    <div class="notice">A cotação ainda não está ativa. A gravação precisará de validação no servidor e histórico de auditoria.</div>
+  </div>
+</section>
+
+<section class="section" id="investments">
+  <h2>Modalidades de investimento</h2>
+  <p class="muted">Gerencie as modalidades que poderão aparecer na área do cliente.</p>
+  <div class="panel">
+    <h3>Nova modalidade</h3>
+    <label class="muted">Nome</label><input class="field" id="investmentName" placeholder="Nome da modalidade">
+    <label class="muted">Descrição</label><input class="field" id="investmentDescription" placeholder="Descrição e condições">
+    <button class="action" disabled>Cadastro será habilitado após configurar validação segura</button>
+  </div>
+  <div class="panel"><h3>Modalidades cadastradas</h3><div id="investmentsContent" class="muted">Nenhuma modalidade carregada.</div></div>
+</section>
+
+<section class="section" id="credits">
+  <h2>Pacotes de créditos</h2>
+  <div class="panel"><p class="muted">Gerenciamento dos pacotes cadastrados em pacotes_creditos.</p><div id="creditsContent">Carregando pacotes...</div></div>
+</section>
+
+<section class="section" id="purchases">
+  <h2>Compras e solicitações</h2>
+  <div class="panel"><div id="purchasesContent" class="muted">Carregando solicitações...</div></div>
+</section>
+
+<section class="section" id="history">
+  <h2>Movimentações</h2>
+  <div class="panel"><div id="historyContent" class="muted">Carregando movimentações...</div></div>
+</section>
+
+<section class="section" id="emergency">
+  <h2>Central de emergência</h2>
+  <p class="muted">Controles críticos da plataforma. Cada operação deverá exigir confirmação reforçada e registro de auditoria.</p>
+  <div class="panel danger-panel">
+    <h3 class="red">Congelamento de investimentos</h3>
+    <p class="muted">Suspende novas operações conforme política de emergência aprovada.</p>
+    <button class="action" disabled>Configurar no backend</button>
+  </div>
+  <div class="panel danger-panel">
+    <h3 class="red">Queima de créditos</h3>
+    <p class="muted">Operação irreversível que exige validação, justificativa, autorização reforçada e registro permanente.</p>
+    <button class="action" disabled>Configurar no backend</button>
+  </div>
+  <div class="panel danger-panel">
+    <h3 class="red">Suspender novas aplicações</h3>
+    <p class="muted">Desativa temporariamente a entrada em novos investimentos.</p>
+    <button class="action" disabled>Configurar no backend</button>
+  </div>
+</section>
+</main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./script.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (window.lucide) lucide.createIcons();
+
+  const titles = {
+    overview:"Visão geral",users:"Usuários",notifications:"Notificações",
+    finance:"Financeiro",investments:"Investimentos",credits:"Pacotes de créditos",
+    purchases:"Compras",history:"Movimentações",emergency:"Central de emergência"
+  };
+
+  document.querySelectorAll(".nav[data-page]").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".nav[data-page]").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll(".section").forEach(x => x.classList.remove("active"));
+      button.classList.add("active");
+      document.getElementById(button.dataset.page).classList.add("active");
+      document.getElementById("pageTitle").textContent = titles[button.dataset.page];
+    });
+  });
+});
+</script>
+</body>
+</html>
