@@ -167,42 +167,44 @@ th{color:var(--muted);font-weight:500}
   <div class="panel"><h3>Modalidades cadastradas</h3><div id="investmentsContent" class="muted">Nenhuma modalidade carregada.</div></div>
 </section>
 
+
 <section class="section" id="credits">
   <h2>Pacotes de créditos</h2>
-  <div class="panel"><p class="muted">Gerenciamento dos pacotes cadastrados em pacotes_creditos.</p><div id="creditsContent">Carregando pacotes...</div></div>
+  <p class="muted">Crie e gerencie os pacotes disponíveis para compra.</p>
+
+  <div class="panel">
+    <h3 id="creditFormTitle">Novo pacote</h3>
+
+    <input type="hidden" id="creditPackageId">
+
+    <label class="muted">Nome do pacote</label>
+    <input class="field" id="packageName" placeholder="Ex.: Pacote Inicial">
+
+    <label class="muted">Quantidade de créditos</label>
+    <input class="field" id="packageQuantity" type="number" min="1" step="1" placeholder="Ex.: 10">
+
+    <label class="muted">Preço em reais</label>
+    <input class="field" id="packagePrice" type="number" min="0.01" step="0.01" placeholder="Ex.: 10,00">
+
+    <label class="muted">Status</label>
+    <select class="field" id="packageActive">
+      <option value="true">Ativo</option>
+      <option value="false">Inativo</option>
+    </select>
+
+    <button class="action" id="savePackage">Salvar pacote</button>
+    <button class="action" id="cancelPackageEdit" style="display:none;background:#51465d">
+      Cancelar edição
+    </button>
+    <p class="muted" id="packageMessage"></p>
+  </div>
+
+  <div class="panel">
+    <h3>Pacotes cadastrados</h3>
+    <div id="creditsContent">Carregando pacotes...</div>
+  </div>
 </section>
 
-<section class="section" id="purchases">
-  <h2>Compras e solicitações</h2>
-  <div class="panel"><div id="purchasesContent" class="muted">Carregando solicitações...</div></div>
-</section>
-
-<section class="section" id="history">
-  <h2>Movimentações</h2>
-  <div class="panel"><div id="historyContent" class="muted">Carregando movimentações...</div></div>
-</section>
-
-<section class="section" id="emergency">
-  <h2>Central de emergência</h2>
-  <p class="muted">Controles críticos da plataforma. Cada operação deverá exigir confirmação reforçada e registro de auditoria.</p>
-  <div class="panel danger-panel">
-    <h3 class="red">Congelamento de investimentos</h3>
-    <p class="muted">Suspende novas operações conforme política de emergência aprovada.</p>
-    <button class="action" disabled>Configurar no backend</button>
-  </div>
-  <div class="panel danger-panel">
-    <h3 class="red">Queima de créditos</h3>
-    <p class="muted">Operação irreversível que exige validação, justificativa, autorização reforçada e registro permanente.</p>
-    <button class="action" disabled>Configurar no backend</button>
-  </div>
-  <div class="panel danger-panel">
-    <h3 class="red">Suspender novas aplicações</h3>
-    <p class="muted">Desativa temporariamente a entrada em novos investimentos.</p>
-    <button class="action" disabled>Configurar no backend</button>
-  </div>
-</section>
-</main>
-</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -379,42 +381,8 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
 
-    // Carteiras e créditos
-    if (carteiras.erro || pacotes.erro) {
-      erro("creditsContent", "Erro ao consultar carteiras ou pacotes. Verifique as permissões.");
-    } else {
-      tabela("creditsContent",
-        ["Pacotes cadastrados", "Créditos", "Preço", "Status"],
-        pacotes.docs.map(p => [
-          p.nome || p.titulo || "—",
-          p.quantidade ?? p.creditos ?? "—",
-          dinheiro(p.preco ?? (p.preco_centavos != null ? p.preco_centavos / 100 : null)),
-          p.ativo === false ? "Inativo" : "Ativo"
-        ])
-      );
-
-      if (!pacotes.docs.length) {
-        $("creditsContent").innerHTML =
-          '<p class="muted">Nenhum pacote cadastrado ainda.</p>';
-      }
-    }
-
-    // Compras
-    if (compras.erro) {
-      erro("purchasesContent", "Erro ao consultar compras: " + compras.erro);
-    } else {
-      tabela("purchasesContent",
-        ["Cliente", "Pacote", "Créditos", "Valor", "Status", "Data"],
-        compras.docs.map(c => [
-          c.email || c.uid || "—",
-          c.pacote_nome || c.pacote_id || "—",
-          c.quantidade ?? c.creditos_total ?? "—",
-          dinheiro(c.preco ?? (c.valor_centavos != null ? c.valor_centavos / 100 : null)),
-          c.status || "—",
-          dataFormatada(c.criado_em)
-        ])
-      );
-    }
+   // Carregar e gerenciar pacotes de créditos
+await carregarPacotes();
 
     // Modalidades
     if (modalidades.erro) {
@@ -450,6 +418,190 @@ document.addEventListener("DOMContentLoaded", () => {
       $("dbStatus").textContent = "Verifique as regras do Firestore";
     }
   }
+
+  // =========================================
+  // GERENCIAMENTO DE PACOTES DE CRÉDITOS
+  // =========================================
+
+  const pacoteCollection = () =>
+    firebase.firestore().collection("pacotes_creditos");
+
+  async function carregarPacotes() {
+    const container = $("creditsContent");
+    if (!container) return;
+
+    try {
+      const snapshot = await pacoteCollection().get();
+
+      if (snapshot.empty) {
+        container.innerHTML =
+          '<p class="muted">Nenhum pacote cadastrado. Crie o primeiro acima.</p>';
+        return;
+      }
+
+      container.innerHTML = `
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Pacote</th>
+                <th>Créditos</th>
+                <th>Preço</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${snapshot.docs.map(doc => {
+                const p = doc.data();
+
+                return `
+                  <tr>
+                    <td>${escapeHTML(p.nome)}</td>
+                    <td>${escapeHTML(p.quantidade)}</td>
+                    <td>${dinheiro(p.preco)}</td>
+                    <td>${p.ativo ? "Ativo" : "Inativo"}</td>
+                    <td>
+                      <button class="action" data-edit-package="${doc.id}">
+                        Editar
+                      </button>
+                      <button class="action"
+                        style="background:#51465d"
+                        data-toggle-package="${doc.id}"
+                        data-active="${p.ativo}">
+                        ${p.ativo ? "Desativar" : "Ativar"}
+                      </button>
+                      <button class="action"
+                        style="background:#a8324c"
+                        data-delete-package="${doc.id}">
+                        Excluir
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } catch (error) {
+      console.error(error);
+      container.innerHTML =
+        '<p class="red">Não foi possível carregar os pacotes.</p>';
+    }
+  }
+
+  function limparFormularioPacote() {
+    $("creditPackageId").value = "";
+    $("packageName").value = "";
+    $("packageQuantity").value = "";
+    $("packagePrice").value = "";
+    $("packageActive").value = "true";
+    $("creditFormTitle").textContent = "Novo pacote";
+    $("savePackage").textContent = "Salvar pacote";
+    $("cancelPackageEdit").style.display = "none";
+  }
+
+  $("savePackage")?.addEventListener("click", async () => {
+    const id = $("creditPackageId").value;
+    const nome = $("packageName").value.trim();
+    const quantidade = Number($("packageQuantity").value);
+    const preco = Number($("packagePrice").value);
+    const ativo = $("packageActive").value === "true";
+    const mensagem = $("packageMessage");
+
+    if (!nome || !Number.isInteger(quantidade) || quantidade < 1 ||
+        !Number.isFinite(preco) || preco <= 0) {
+      mensagem.textContent = "Preencha todos os campos corretamente.";
+      return;
+    }
+
+    const botao = $("savePackage");
+    botao.disabled = true;
+    mensagem.textContent = "Salvando...";
+
+    try {
+      const agora = firebase.firestore.FieldValue.serverTimestamp();
+
+      const dados = {
+        nome,
+        quantidade,
+        preco: Number(preco.toFixed(2)),
+        ativo,
+        atualizado_em: agora
+      };
+
+      if (id) {
+        await pacoteCollection().doc(id).update(dados);
+      } else {
+        dados.criado_em = agora;
+        await pacoteCollection().add(dados);
+      }
+
+      mensagem.textContent = "Pacote salvo com sucesso!";
+      limparFormularioPacote();
+      await carregarPacotes();
+    } catch (error) {
+      console.error(error);
+      mensagem.textContent = "Erro ao salvar: " + error.message;
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  $("cancelPackageEdit")?.addEventListener("click", limparFormularioPacote);
+
+  $("creditsContent")?.addEventListener("click", async event => {
+    const editar = event.target.closest("[data-edit-package]");
+    const alternar = event.target.closest("[data-toggle-package]");
+    const excluir = event.target.closest("[data-delete-package]");
+
+    try {
+      if (editar) {
+        const id = editar.dataset.editPackage;
+        const doc = await pacoteCollection().doc(id).get();
+
+        if (!doc.exists) return;
+
+        const p = doc.data();
+
+        $("creditPackageId").value = id;
+        $("packageName").value = p.nome || "";
+        $("packageQuantity").value = p.quantidade || "";
+        $("packagePrice").value = p.preco || "";
+        $("packageActive").value = String(p.ativo === true);
+        $("creditFormTitle").textContent = "Editar pacote";
+        $("savePackage").textContent = "Atualizar pacote";
+        $("cancelPackageEdit").style.display = "inline-block";
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      if (alternar) {
+        const id = alternar.dataset.togglePackage;
+        const ativo = alternar.dataset.active === "true";
+
+        await pacoteCollection().doc(id).update({
+          ativo: !ativo,
+          atualizado_em: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        await carregarPacotes();
+      }
+
+      if (excluir) {
+        const id = excluir.dataset.deletePackage;
+
+        if (!confirm("Tem certeza que deseja excluir este pacote?")) return;
+
+        await pacoteCollection().doc(id).delete();
+        await carregarPacotes();
+      }
+    } catch (error) {
+      console.error(error);
+      alert("Não foi possível concluir a operação: " + error.message);
+    }
+  });
 
   // Verifica o acesso administrativo antes de carregar os dados
   if (!firebase.apps.length) {
