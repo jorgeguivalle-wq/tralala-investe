@@ -81,6 +81,9 @@ th{color:var(--muted);font-weight:500}
   <button class="nav" data-page="notifications"><i data-lucide="bell"></i> Notificações</button>
   <button class="nav" data-page="finance"><i data-lucide="chart-no-axes-combined"></i> Financeiro</button>
   <button class="nav" data-page="investments"><i data-lucide="chart-line"></i> Investimentos</button>
+  <button class="nav" data-page="businessFinance">
+  <i data-lucide="activity"></i> Controle financeiro
+</button>
   <button class="nav" data-page="credits"><i data-lucide="coins"></i> Pacotes de créditos</button>
   <button class="nav" data-page="purchases"><i data-lucide="shopping-cart"></i> Compras</button>
   <button class="nav" data-page="history"><i data-lucide="history"></i> Movimentações</button>
@@ -194,42 +197,55 @@ th{color:var(--muted);font-weight:500}
 </section>
 
 
-<section class="section" id="credits">
-  <h2>Pacotes de créditos</h2>
-  <p class="muted">Crie e gerencie os pacotes disponíveis para compra.</p>
+</section>
+
+<section class="section" id="businessFinance">
+  <h2>Controle financeiro dos negócios</h2>
+  <p class="muted">
+    Atualize os dados financeiros de cada modalidade para alimentar
+    os indicadores exibidos na área do investidor.
+  </p>
 
   <div class="panel">
-    <h3 id="creditFormTitle">Novo pacote</h3>
+    <h3>Atualizar dados financeiros</h3>
 
-    <input type="hidden" id="creditPackageId">
-
-    <label class="muted">Nome do pacote</label>
-    <input class="field" id="packageName" placeholder="Ex.: Pacote Inicial">
-
-    <label class="muted">Quantidade de créditos</label>
-    <input class="field" id="packageQuantity" type="number" min="1" step="1" placeholder="Ex.: 10">
-
-    <label class="muted">Preço em reais</label>
-    <input class="field" id="packagePrice" type="number" min="0.01" step="0.01" placeholder="Ex.: 10,00">
-
-    <label class="muted">Status</label>
-    <select class="field" id="packageActive">
-      <option value="true">Ativo</option>
-      <option value="false">Inativo</option>
+    <label class="muted">Negócio / modalidade</label>
+    <select class="field" id="financeBusiness">
+      <option value="">Carregando modalidades...</option>
     </select>
 
-    <button class="action" id="savePackage">Salvar pacote</button>
-    <button class="action" id="cancelPackageEdit" style="display:none;background:#51465d">
-      Cancelar edição
+    <label class="muted">Receita (R$)</label>
+    <input class="field" id="financeRevenue" type="number"
+      min="0" step="0.01" placeholder="Ex.: 15000">
+
+    <label class="muted">Despesas (R$)</label>
+    <input class="field" id="financeExpenses" type="number"
+      min="0" step="0.01" placeholder="Ex.: 7000">
+
+    <label class="muted">Caixa disponível (R$)</label>
+    <input class="field" id="financeCash" type="number"
+      step="0.01" placeholder="Ex.: 5000">
+
+    <label class="muted">Dívidas (R$)</label>
+    <input class="field" id="financeDebts" type="number"
+      min="0" step="0.01" placeholder="Ex.: 2000">
+
+    <button class="action" id="saveBusinessFinance">
+      Salvar dados financeiros
     </button>
-    <p class="muted" id="packageMessage"></p>
+
+    <p class="muted" id="businessFinanceMessage"></p>
   </div>
 
   <div class="panel">
-    <h3>Pacotes cadastrados</h3>
-    <div id="creditsContent">Carregando pacotes...</div>
+    <h3>Situação financeira cadastrada</h3>
+    <div id="businessFinanceContent">
+      Carregando dados financeiros...
+    </div>
   </div>
 </section>
+
+<section class="section" id="credits">
 
 
 <section class="section" id="purchases">
@@ -327,6 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
     notifications: "Notificações",
     finance: "Financeiro",
     investments: "Investimentos",
+    businessFinance: "Controle financeiro",
     credits: "Pacotes de créditos",
     purchases: "Compras",
     history: "Movimentações",
@@ -551,7 +568,8 @@ $("saveQuote")?.addEventListener("click", async () => {
 
     // Modalidades
     await carregarModalidades();
-
+// Controle financeiro dos negócios
+await carregarControleFinanceiro();
     // =====================================
     // SOLICITAÇÕES DE COMPRA
     // =====================================
@@ -829,7 +847,155 @@ $("saveQuote")?.addEventListener("click", async () => {
 
 const modalidadeCollection = () =>
   firebase.firestore().collection("modalidades_investimento");
+// =========================================
+// CONTROLE FINANCEIRO DOS NEGÓCIOS
+// =========================================
 
+const controleFinanceiroCollection = () =>
+  firebase.firestore().collection("controle_financeiro");
+
+async function carregarControleFinanceiro() {
+  const seletor = $("financeBusiness");
+  const container = $("businessFinanceContent");
+
+  if (!seletor || !container) return;
+
+  try {
+    const modalidades = await modalidadeCollection().get();
+    const financeiro = await controleFinanceiroCollection().get();
+
+    seletor.innerHTML = '<option value="">Selecione um negócio</option>';
+
+    modalidades.docs.forEach(doc => {
+      const m = doc.data();
+      const option = document.createElement("option");
+
+      option.value = doc.id;
+      option.textContent = m.nome || "Modalidade sem nome";
+
+      seletor.appendChild(option);
+    });
+
+    const registros = financeiro.docs.map(doc => {
+      const f = doc.data();
+
+      const receita = Number(f.receita || 0);
+      const despesas = Number(f.despesas || 0);
+      const caixa = Number(f.caixa || 0);
+      const dividas = Number(f.dividas || 0);
+
+      let status = "Acompanhamento necessário";
+      let cor = "#e8a33b";
+
+      if (caixa < 0 || (receita < despesas && dividas > caixa)) {
+        status = "Situação crítica";
+        cor = "#ff647c";
+      } else if (receita > despesas && caixa >= dividas) {
+        status = "Saúde financeira positiva";
+        cor = "#36c98f";
+      }
+
+      return [
+        f.nome || doc.id,
+        dinheiro(receita),
+        dinheiro(despesas),
+        dinheiro(caixa),
+        dinheiro(dividas),
+        `<span style="color:${cor};font-weight:bold">${status}</span>`
+      ];
+    });
+
+    if (!registros.length) {
+      container.innerHTML =
+        '<p class="muted">Nenhum dado financeiro cadastrado ainda.</p>';
+    } else {
+      container.innerHTML = `
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Negócio</th>
+                <th>Receita</th>
+                <th>Despesas</th>
+                <th>Caixa</th>
+                <th>Dívidas</th>
+                <th>Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${registros.map(row => `
+                <tr>
+                  ${row.map(cell => `<td>${cell}</td>`).join("")}
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+  } catch (error) {
+    console.error("Erro ao carregar controle financeiro:", error);
+    container.innerHTML =
+      '<p class="red">Erro ao carregar os dados financeiros.</p>';
+  }
+}
+
+// Salvar dados financeiros
+$("saveBusinessFinance")?.addEventListener("click", async () => {
+  const id = $("financeBusiness").value;
+  const mensagem = $("businessFinanceMessage");
+  const botao = $("saveBusinessFinance");
+
+  const receita = Number($("financeRevenue").value);
+  const despesas = Number($("financeExpenses").value);
+  const caixa = Number($("financeCash").value);
+  const dividas = Number($("financeDebts").value);
+
+  if (!id) {
+    mensagem.textContent = "Selecione uma modalidade.";
+    return;
+  }
+
+  const campos = [receita, despesas, caixa, dividas];
+
+  if (campos.some(valor => !Number.isFinite(valor)) ||
+      receita < 0 || despesas < 0 || dividas < 0) {
+    mensagem.textContent = "Confira os valores informados.";
+    return;
+  }
+
+  botao.disabled = true;
+  mensagem.textContent = "Salvando dados financeiros...";
+
+  try {
+    const modalidade = await modalidadeCollection().doc(id).get();
+
+    if (!modalidade.exists) {
+      throw new Error("Modalidade não encontrada.");
+    }
+
+    await controleFinanceiroCollection().doc(id).set({
+      nome: modalidade.data().nome || "Negócio",
+      receita,
+      despesas,
+      caixa,
+      dividas,
+      atualizado_em:
+        firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    mensagem.textContent = "Dados financeiros salvos com sucesso!";
+
+    await carregarControleFinanceiro();
+
+  } catch (error) {
+    console.error(error);
+    mensagem.textContent = "Erro ao salvar: " + error.message;
+  } finally {
+    botao.disabled = false;
+  }
+});
 async function carregarModalidades() {
   const container = $("investmentsContent");
   if (!container) return;
