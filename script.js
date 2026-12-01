@@ -14,15 +14,18 @@ document.addEventListener("DOMContentLoaded", () => {
     // 1. CONFIGURAÇÃO DO FIREBASE
     // ======================================
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyCeO1q3uofv4KUp38xwOk1EyBpdf3PDrQc",
-        authDomain: "tralala-invest.firebaseapp.com",
-        projectId: "tralala-invest",
-        storageBucket: "tralala-invest.firebasestorage.app",
-        messagingSenderId: "642386773134",
-        appId: "1:642386773134:web:a7f32d962d369d5abf35df",
-        measurementId: "G-DZ6YNLZHH1"
-    };
+   
+const firebaseConfig = {
+    apiKey: "AIzaSyCeO1q3uofv4KUp38xwOk1EyBpdf3PDrQc",
+    authDomain: "tralala-invest.firebaseapp.com",
+    databaseURL: "https://tralala-invest-default-rtdb.firebaseio.com/",
+    projectId: "tralala-invest",
+    storageBucket: "tralala-invest.firebasestorage.app",
+    messagingSenderId: "642386773134",
+    appId: "1:642386773134:web:a7f32d962d369d5abf35df",
+    measurementId: "G-DZ6YNLZHH1"
+};
+
 
     let auth = null;
     let db = null;
