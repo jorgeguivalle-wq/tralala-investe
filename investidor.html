@@ -735,23 +735,217 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="./script.js"></script>
 <script>
+
 document.addEventListener("DOMContentLoaded", () => {
+    const $ = id => document.getElementById(id);
 
-    const abrir = document.getElementById("abrirCreditos");
-    const fechar = document.getElementById("fecharCreditos");
-    const modal = document.getElementById("modalCreditos");
-    const lista = document.getElementById("listaPacotes");
-    const mensagem = document.getElementById("mensagemCreditos");
+    const abrir = $("abrirCreditos");
+    const fechar = $("fecharCreditos");
+    const modal = $("modalCreditos");
+    const lista = $("listaPacotes");
+    const mensagem = $("mensagemCreditos");
+    const cartao = $("cartaoPagamento");
+    const nome = $("pagamentoNome");
+    const pacoteNome = $("pagamentoPacote");
+    const valorEl = $("pagamentoValor");
+    const qr = $("pagamentoQr");
+    const qrAviso = $("pagamentoQrAviso");
+    const confirmar = $("confirmarPagamento");
 
-    if (!abrir || !fechar || !modal || !lista || !mensagem) {
-        console.error("Elementos da compra de créditos não encontrados.");
+    if (!abrir || !fechar || !modal || !lista ||
+        !mensagem || !cartao || !confirmar) {
+        console.error("Elementos da compra não encontrados.");
         return;
     }
+
+    const db = firebase.firestore();
+    let pacoteSelecionado = null;
+    let qrDisponivel = false;
+    let enviando = false;
 
     const moeda = valor => Number(valor).toLocaleString("pt-BR", {
         style: "currency",
         currency: "BRL"
     });
+
+    async function carregarDadosPagamento() {
+        const usuario = firebase.auth().currentUser;
+        if (!usuario) throw new Error("Faça login novamente.");
+
+        const [perfilDoc, pixDoc] = await Promise.all([
+            db.collection("usuarios_logados").doc(usuario.uid).get(),
+            db.collection("configuracoes").doc("pix").get()
+        ]);
+
+        if (!perfilDoc.exists) {
+            throw new Error("Cadastro do usuário não encontrado.");
+        }
+
+        const perfil = perfilDoc.data();
+        nome.textContent =
+            `${perfil.nome || ""} ${perfil.sobrenome || ""}`.trim()
+            || usuario.email;
+
+        const pix = pixDoc.exists ? pixDoc.data() : {};
+        qrDisponivel = Boolean(pix.qrCodeDataUrl);
+
+        if (qrDisponivel) {
+            qr.src = pix.qrCodeDataUrl;
+            qr.style.display = "inline-block";
+            qrAviso.textContent = "Escaneie o QR Code para pagar.";
+        } else {
+            qr.style.display = "none";
+            qrAviso.textContent =
+                "O QR Code PIX ainda não foi configurado.";
+        }
+
+        confirmar.disabled = !qrDisponivel;
+    }
+
+    async function carregarPacotes() {
+        lista.textContent = "Carregando pacotes...";
+
+        try {
+            const snapshot = await db.collection("pacotes_creditos")
+                .where("ativo", "==", true)
+                .get();
+
+            lista.innerHTML = "";
+
+            if (snapshot.empty) {
+                lista.textContent = "Nenhum pacote disponível.";
+                return;
+            }
+
+            snapshot.forEach(doc => {
+                const p = doc.data();
+                const quantidade = Number(p.quantidade);
+                const preco = Number(p.preco);
+
+                if (!p.nome || !Number.isInteger(quantidade) ||
+                    quantidade <= 0 || !Number.isFinite(preco) ||
+                    preco <= 0) return;
+
+                const card = document.createElement("article");
+                card.className = "credit-package";
+
+                const titulo = document.createElement("h3");
+                titulo.textContent = p.nome;
+
+                const qtd = document.createElement("div");
+                qtd.className = "credit-quantity";
+                qtd.textContent = quantidade + " créditos";
+
+                const valor = document.createElement("div");
+                valor.className = "credit-price";
+                valor.textContent = moeda(preco);
+
+                const botao = document.createElement("button");
+                botao.type = "button";
+                botao.className = "credit-buy";
+                botao.textContent = "Escolher pacote";
+
+                botao.addEventListener("click", async () => {
+                    pacoteSelecionado = {
+                        id: doc.id,
+                        nome: p.nome,
+                        quantidade,
+                        preco
+                    };
+
+                    pacoteNome.textContent = p.nome;
+                    valorEl.textContent = moeda(preco);
+
+                    lista.hidden = true;
+                    cartao.hidden = false;
+                    mensagem.textContent = "";
+                    confirmar.disabled = true;
+
+                    try {
+                        await carregarDadosPagamento();
+                    } catch (erro) {
+                        console.error(erro);
+                        mensagem.textContent = erro.message;
+                    }
+                });
+
+                card.append(titulo, qtd, valor, botao);
+                lista.appendChild(card);
+            });
+
+            if (!lista.children.length) {
+                lista.textContent = "Nenhum pacote válido encontrado.";
+            }
+        } catch (erro) {
+            console.error(erro);
+            lista.textContent = "Erro ao carregar pacotes.";
+        }
+    }
+
+    confirmar.addEventListener("click", async () => {
+        const usuario = firebase.auth().currentUser;
+
+        if (!usuario || !pacoteSelecionado || enviando) return;
+
+        if (!qrDisponivel) {
+            mensagem.textContent = "QR Code PIX indisponível.";
+            return;
+        }
+
+        enviando = true;
+        confirmar.disabled = true;
+        confirmar.textContent = "Enviando solicitação...";
+
+        try {
+            await db.collection("compras_creditos").add({
+                uid: usuario.uid,
+                pacote_id: pacoteSelecionado.id,
+                pacote_nome: pacoteSelecionado.nome,
+                quantidade: pacoteSelecionado.quantidade,
+                preco: pacoteSelecionado.preco,
+                status: "pendente",
+                criado_em:
+                    firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            mensagem.textContent =
+                "Solicitação enviada! Aguarde a confirmação do administrador.";
+
+            confirmar.textContent = "Solicitação enviada";
+            pacoteSelecionado = null;
+
+        } catch (erro) {
+            console.error("Erro ao registrar compra:", erro);
+            mensagem.textContent =
+                "Não foi possível enviar. Tente novamente.";
+            confirmar.disabled = false;
+            confirmar.textContent =
+                "Já fiz o PIX — enviar solicitação";
+        } finally {
+            enviando = false;
+        }
+    });
+
+    abrir.addEventListener("click", async () => {
+        modal.hidden = false;
+        lista.hidden = false;
+        cartao.hidden = true;
+        mensagem.textContent = "";
+        await carregarPacotes();
+    });
+
+    fechar.addEventListener("click", () => {
+        modal.hidden = true;
+    });
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) modal.hidden = true;
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") modal.hidden = true;
+    });
+});
 
     async function carregarPacotes() {
 
@@ -922,7 +1116,36 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
 
         <p id="mensagemCreditos" class="credit-message"></p>
+<div id="cartaoPagamento" hidden>
+    <hr>
+    <h3>Finalize seu pagamento</h3>
 
+    <p><strong>Comprador:</strong>
+        <span id="pagamentoNome"></span>
+    </p>
+
+    <p><strong>Pacote:</strong>
+        <span id="pagamentoPacote"></span>
+    </p>
+
+    <p><strong>Valor:</strong>
+        <span id="pagamentoValor"></span>
+    </p>
+
+    <div style="text-align:center;margin:20px 0">
+        <img id="pagamentoQr"
+             alt="QR Code PIX"
+             style="display:none;max-width:240px;width:100%">
+        <p id="pagamentoQrAviso">
+            Carregando QR Code PIX...
+        </p>
+    </div>
+
+    <button type="button" class="credit-buy"
+            id="confirmarPagamento">
+        Já fiz o PIX — enviar solicitação
+    </button>
+</div>
     </div>
 </div>
 </body>
