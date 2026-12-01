@@ -233,6 +233,34 @@ th{color:var(--muted);font-weight:500}
 
 <section class="section" id="purchases">
   <h2>Compras e solicitações</h2>
+  <div class="panel">
+  <h3>Configuração do QR Code PIX</h3>
+  <p class="muted">
+    Envie o QR Code oficial da conta que receberá os pagamentos.
+  </p>
+
+  <input
+    type="file"
+    id="pixQrFile"
+    class="field"
+    accept="image/png"
+  >
+
+  <div style="margin:15px 0">
+    <img
+      id="pixQrPreview"
+      alt="Prévia do QR Code PIX"
+      style="display:none;max-width:240px;width:100%;
+      background:white;padding:10px;border-radius:10px"
+    >
+  </div>
+
+  <button class="action" id="savePixQr">
+    Salvar QR Code PIX
+  </button>
+
+  <p class="muted" id="pixQrMessage"></p>
+</div>
   <p class="muted">Acompanhe os pedidos de compra de créditos e seus pagamentos.</p>
   <div class="panel">
     <div id="purchasesContent">Carregando solicitações...</div>
@@ -821,6 +849,101 @@ $("investmentsContent")?.addEventListener("click", async event => {
     alert("Não foi possível concluir: " + error.message);
   }
 });
+  // =========================================
+// CONFIGURAÇÃO DO QR CODE PIX
+// =========================================
+
+let pixQrData = "";
+
+const pixQrFile = $("pixQrFile");
+const pixQrPreview = $("pixQrPreview");
+const pixQrMessage = $("pixQrMessage");
+const savePixQr = $("savePixQr");
+
+pixQrFile?.addEventListener("change", event => {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  if (file.type !== "image/png") {
+    pixQrMessage.textContent = "Envie somente imagens PNG.";
+    pixQrFile.value = "";
+    return;
+  }
+
+  // Limite para manter o documento dentro do limite do Firestore
+  if (file.size > 700 * 1024) {
+    pixQrMessage.textContent =
+      "A imagem precisa ter no máximo 700 KB.";
+    pixQrFile.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    pixQrData = reader.result;
+    pixQrPreview.src = pixQrData;
+    pixQrPreview.style.display = "block";
+    pixQrMessage.textContent = "Imagem pronta para salvar.";
+  };
+
+  reader.onerror = () => {
+    pixQrMessage.textContent = "Erro ao ler a imagem.";
+  };
+
+  reader.readAsDataURL(file);
+});
+
+async function carregarQRCodePix() {
+  try {
+    const doc = await firebase.firestore()
+      .collection("configuracoes")
+      .doc("pix")
+      .get();
+
+    if (doc.exists && doc.data().qrCodeDataUrl) {
+      pixQrPreview.src = doc.data().qrCodeDataUrl;
+      pixQrPreview.style.display = "block";
+    }
+  } catch (error) {
+    console.error("Erro ao carregar QR Code PIX:", error);
+    pixQrMessage.textContent = "Não foi possível carregar o QR Code.";
+  }
+}
+
+savePixQr?.addEventListener("click", async () => {
+  if (!pixQrData) {
+    pixQrMessage.textContent = "Selecione uma imagem PNG primeiro.";
+    return;
+  }
+
+  savePixQr.disabled = true;
+  pixQrMessage.textContent = "Salvando QR Code...";
+
+  try {
+    await firebase.firestore()
+      .collection("configuracoes")
+      .doc("pix")
+      .set({
+        qrCodeDataUrl: pixQrData,
+        formato: "image/png",
+        atualizado_em:
+          firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+
+    pixQrMessage.textContent = "QR Code PIX salvo com sucesso!";
+    pixQrFile.value = "";
+    pixQrData = "";
+
+  } catch (error) {
+    console.error(error);
+    pixQrMessage.textContent =
+      "Erro ao salvar: " + error.message;
+  } finally {
+    savePixQr.disabled = false;
+  }
+});
   // Verifica o acesso administrativo antes de carregar os dados
   if (!firebase.apps.length) {
     $("authStatus").textContent = "Firebase não inicializado";
@@ -849,6 +972,7 @@ $("investmentsContent")?.addEventListener("click", async event => {
     $("authStatus").className = "green";
 
     await carregarDados();
+    await carregarQRCodePix();
   });
 });
 
