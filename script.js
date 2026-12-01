@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
-
+ const ADMIN_EMAIL = "tralaladecoracoes@gmail.com";
     // ======================================
     // 2. INICIALIZAÇÃO DOS ÍCONES LUCIDE
     // ======================================
