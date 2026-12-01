@@ -42,6 +42,7 @@ const firebaseConfig = {
 
         auth = firebase.auth();
         db = firebase.firestore();
+        const rtdb = firebase.database();
         firebaseReady = true;
 
         console.log("Firebase conectado com sucesso!");
