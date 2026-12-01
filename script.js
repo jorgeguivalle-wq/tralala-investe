@@ -613,8 +613,14 @@ const paginaInvestidor = window.location.pathname.endsWith("investidor.html");
 const paginaAdmin = window.location.pathname.endsWith("admin.html");
 
 // BOTÃO DE ALTERNÂNCIA ENTRE PAINÉIS
+
+
 function criarBotaoAlternancia(texto, destino) {
-    const area = document.querySelector(".header-user");
+    const paginaAdmin = window.location.pathname.endsWith("admin.html");
+
+    const area = paginaAdmin
+        ? document.querySelector(".topbar")
+        : document.querySelector(".header-user");
 
     if (!area || document.getElementById("botaoAlternancia")) return;
 
@@ -626,7 +632,7 @@ function criarBotaoAlternancia(texto, destino) {
 
     Object.assign(botao.style, {
         position: "static",
-        padding: "9px 12px",
+        padding: "9px 13px",
         border: "none",
         borderRadius: "10px",
         background: "linear-gradient(120deg, #e83e91, #9b6bff)",
@@ -635,8 +641,8 @@ function criarBotaoAlternancia(texto, destino) {
         fontWeight: "700",
         whiteSpace: "nowrap",
         cursor: "pointer",
-        marginLeft: "8px",
-        flexShrink: "0"
+        flexShrink: "0",
+        marginLeft: "12px"
     });
 
     botao.addEventListener("click", () => {
@@ -645,6 +651,7 @@ function criarBotaoAlternancia(texto, destino) {
 
     area.appendChild(botao);
 }
+
 
 // VERIFICAÇÃO DE AUTENTICAÇÃO
 if (paginaInvestidor || paginaAdmin) {
