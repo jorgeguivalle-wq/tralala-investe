@@ -157,14 +157,39 @@ th{color:var(--muted);font-weight:500}
 
 <section class="section" id="investments">
   <h2>Modalidades de investimento</h2>
-  <p class="muted">Gerencie as modalidades que poderão aparecer na área do cliente.</p>
+  <p class="muted">Gerencie as modalidades disponíveis na plataforma.</p>
+
   <div class="panel">
-    <h3>Nova modalidade</h3>
-    <label class="muted">Nome</label><input class="field" id="investmentName" placeholder="Nome da modalidade">
-    <label class="muted">Descrição</label><input class="field" id="investmentDescription" placeholder="Descrição e condições">
-    <button class="action" disabled>Cadastro será habilitado após configurar validação segura</button>
+    <h3 id="investmentFormTitle">Nova modalidade</h3>
+
+    <input type="hidden" id="investmentId">
+
+    <label class="muted">Nome</label>
+    <input class="field" id="investmentName" placeholder="Ex.: Neo Flux">
+
+    <label class="muted">Descrição</label>
+    <input class="field" id="investmentDescription"
+      placeholder="Descrição da modalidade">
+
+    <label class="muted">Status</label>
+    <select class="field" id="investmentActive">
+      <option value="true">Ativa</option>
+      <option value="false">Inativa</option>
+    </select>
+
+    <button class="action" id="saveInvestment">Salvar modalidade</button>
+    <button class="action" id="cancelInvestmentEdit"
+      style="display:none;background:#51465d">
+      Cancelar edição
+    </button>
+
+    <p class="muted" id="investmentMessage"></p>
   </div>
-  <div class="panel"><h3>Modalidades cadastradas</h3><div id="investmentsContent" class="muted">Nenhuma modalidade carregada.</div></div>
+
+  <div class="panel">
+    <h3>Modalidades cadastradas</h3>
+    <div id="investmentsContent">Carregando modalidades...</div>
+  </div>
 </section>
 
 
@@ -205,6 +230,56 @@ th{color:var(--muted);font-weight:500}
   </div>
 </section>
 
+
+<section class="section" id="purchases">
+  <h2>Compras e solicitações</h2>
+  <p class="muted">Acompanhe os pedidos de compra de créditos e seus pagamentos.</p>
+  <div class="panel">
+    <div id="purchasesContent">Carregando solicitações...</div>
+  </div>
+</section>
+
+<section class="section" id="history">
+  <h2>Movimentações</h2>
+  <p class="muted">Histórico de operações realizadas na plataforma.</p>
+  <div class="panel">
+    <div id="historyContent">Carregando movimentações...</div>
+  </div>
+</section>
+
+<section class="section" id="emergency">
+  <h2>Central de emergência</h2>
+  <p class="muted">Controles de segurança e proteção da plataforma.</p>
+
+  <div class="panel danger-panel">
+    <h3 class="red">Congelamento de investimentos</h3>
+    <p class="muted">Permite suspender temporariamente novas operações de investimento.</p>
+    <button class="action" id="freezeInvestments">
+      Configurar congelamento
+    </button>
+    <p class="muted" id="freezeStatus">Status ainda não configurado.</p>
+  </div>
+
+  <div class="panel danger-panel">
+    <h3 class="red">Suspender novas aplicações</h3>
+    <p class="muted">Controle independente para impedir novas aplicações.</p>
+    <button class="action" id="pauseApplications">
+      Configurar suspensão
+    </button>
+    <p class="muted" id="applicationsStatus">Status ainda não configurado.</p>
+  </div>
+
+  <div class="panel danger-panel">
+    <h3 class="red">Ajustes de créditos</h3>
+    <p class="muted">
+      Ajustes de saldo serão implementados com validação, justificativa
+      e registro permanente. Nenhum crédito será apagado automaticamente.
+    </p>
+    <button class="action" id="creditAudit" disabled>
+      Aguardando implementação segura
+    </button>
+  </div>
+</section>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -384,41 +459,9 @@ document.addEventListener("DOMContentLoaded", () => {
    // Carregar e gerenciar pacotes de créditos
 await carregarPacotes();
 
-    // Modalidades
-    if (modalidades.erro) {
-      erro("investmentsContent", "Erro ao consultar modalidades: " + modalidades.erro);
-    } else {
-      tabela("investmentsContent",
-        ["Nome", "Descrição", "Status"],
-        modalidades.docs.map(m => [
-          m.nome || m.titulo || "—",
-          m.descricao || "—",
-          m.ativo === false ? "Inativa" : "Ativa"
-        ])
-      );
-    }
-
-    // Movimentações
-    if (movimentacoes.erro) {
-      erro("historyContent", "Erro ao consultar movimentações: " + movimentacoes.erro);
-    } else {
-      tabela("historyContent",
-        ["Tipo", "Descrição", "Usuário", "Quantidade", "Data"],
-        movimentacoes.docs.map(m => [
-          m.tipo || "—",
-          m.descricao || "—",
-          m.uid || m.email || "—",
-          m.quantidade ?? m.creditos ?? "—",
-          dataFormatada(m.criado_em || m.data)
-        ])
-      );
-    }
-
-    if (!algumAcesso) {
-      $("dbStatus").textContent = "Verifique as regras do Firestore";
-    }
-  }
-
+   // Modalidades
+await carregarModalidades();
+    
   // =========================================
   // GERENCIAMENTO DE PACOTES DE CRÉDITOS
   // =========================================
@@ -602,7 +645,182 @@ await carregarPacotes();
       alert("Não foi possível concluir a operação: " + error.message);
     }
   });
+// =========================================
+// GERENCIAMENTO DE MODALIDADES
+// =========================================
 
+const modalidadeCollection = () =>
+  firebase.firestore().collection("modalidades_investimento");
+
+async function carregarModalidades() {
+  const container = $("investmentsContent");
+  if (!container) return;
+
+  try {
+    const snapshot = await modalidadeCollection().get();
+
+    $("totalInvestments").textContent = snapshot.size;
+
+    if (snapshot.empty) {
+      container.innerHTML =
+        '<p class="muted">Nenhuma modalidade cadastrada.</p>';
+      return;
+    }
+
+    container.innerHTML = `
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Descrição</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${snapshot.docs.map(doc => {
+              const m = doc.data();
+
+              return `
+                <tr>
+                  <td>${escapeHTML(m.nome || "—")}</td>
+                  <td>${escapeHTML(m.descricao || "—")}</td>
+                  <td>${m.ativo === false ? "Inativa" : "Ativa"}</td>
+                  <td>
+                    <button class="action"
+                      data-edit-investment="${doc.id}">
+                      Editar
+                    </button>
+
+                    <button class="action"
+                      style="background:#51465d"
+                      data-toggle-investment="${doc.id}"
+                      data-active="${m.ativo !== false}">
+                      ${m.ativo === false ? "Ativar" : "Desativar"}
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (error) {
+    console.error("Erro ao carregar modalidades:", error);
+    container.innerHTML =
+      '<p class="red">Erro ao carregar modalidades.</p>';
+  }
+}
+
+function limparFormularioModalidade() {
+  $("investmentId").value = "";
+  $("investmentName").value = "";
+  $("investmentDescription").value = "";
+  $("investmentActive").value = "true";
+  $("investmentFormTitle").textContent = "Nova modalidade";
+  $("saveInvestment").textContent = "Salvar modalidade";
+  $("cancelInvestmentEdit").style.display = "none";
+  $("investmentMessage").textContent = "";
+}
+
+$("saveInvestment")?.addEventListener("click", async () => {
+  const id = $("investmentId").value;
+  const nome = $("investmentName").value.trim();
+  const descricao = $("investmentDescription").value.trim();
+  const ativo = $("investmentActive").value === "true";
+  const mensagem = $("investmentMessage");
+  const botao = $("saveInvestment");
+
+  if (!nome || !descricao) {
+    mensagem.textContent = "Preencha o nome e a descrição.";
+    return;
+  }
+
+  botao.disabled = true;
+  mensagem.textContent = "Salvando modalidade...";
+
+  try {
+    const agora = firebase.firestore.FieldValue.serverTimestamp();
+
+    const dados = {
+      nome,
+      descricao,
+      ativo,
+      atualizado_em: agora
+    };
+
+    if (id) {
+      await modalidadeCollection().doc(id).update(dados);
+    } else {
+      dados.criado_em = agora;
+      await modalidadeCollection().add(dados);
+    }
+
+    mensagem.textContent = "Modalidade salva com sucesso!";
+    limparFormularioModalidade();
+    await carregarModalidades();
+
+  } catch (error) {
+    console.error(error);
+    mensagem.textContent = "Erro ao salvar: " + error.message;
+  } finally {
+    botao.disabled = false;
+  }
+});
+
+$("cancelInvestmentEdit")?.addEventListener(
+  "click",
+  limparFormularioModalidade
+);
+
+$("investmentsContent")?.addEventListener("click", async event => {
+  const editar = event.target.closest("[data-edit-investment]");
+  const alternar = event.target.closest("[data-toggle-investment]");
+
+  try {
+    if (editar) {
+      const id = editar.dataset.editInvestment;
+      const doc = await modalidadeCollection().doc(id).get();
+
+      if (!doc.exists) {
+        alert("Modalidade não encontrada.");
+        return;
+      }
+
+      const m = doc.data();
+
+      $("investmentId").value = id;
+      $("investmentName").value = m.nome || "";
+      $("investmentDescription").value = m.descricao || "";
+      $("investmentActive").value = String(m.ativo !== false);
+
+      $("investmentFormTitle").textContent = "Editar modalidade";
+      $("saveInvestment").textContent = "Atualizar modalidade";
+      $("cancelInvestmentEdit").style.display = "inline-block";
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    if (alternar) {
+      const id = alternar.dataset.toggleInvestment;
+      const ativo = alternar.dataset.active === "true";
+
+      await modalidadeCollection().doc(id).update({
+        ativo: !ativo,
+        atualizado_em:
+          firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      await carregarModalidades();
+    }
+
+  } catch (error) {
+    console.error(error);
+    alert("Não foi possível concluir: " + error.message);
+  }
+});
   // Verifica o acesso administrativo antes de carregar os dados
   if (!firebase.apps.length) {
     $("authStatus").textContent = "Firebase não inicializado";
