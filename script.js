@@ -470,101 +470,91 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+// ======================================
+// 13. LOGIN
+// ======================================
 
+const loginForm = document.getElementById("loginForm");
 
-    // ======================================
-    // 13. LOGIN
-    // ======================================
+if (loginForm) {
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
 
-   
-    // ======================================
-    // 13. LOGIN E DIRECIONAMENTO DE ACESSO
-    // ======================================
+        if (!verificarFirebase()) return;
 
-    const loginForm = document.getElementById("loginForm");
+        const email = document.getElementById("email").value.trim();
+        const senha = document.getElementById("senha").value;
+        const botao = loginForm.querySelector('button[type="submit"]');
 
-    if (loginForm) {
-        loginForm.addEventListener("submit", async event => {
-            event.preventDefault();
+        if (botao) {
+            botao.disabled = true;
+            botao.textContent = "Entrando...";
+        }
 
-            if (!verificarFirebase()) return;
+        try {
+            const resultado = await auth.signInWithEmailAndPassword(email, senha);
+            const usuario = resultado.user;
 
-            const email = document.getElementById("email").value.trim().toLowerCase();
-            const senha = document.getElementById("senha").value;
+            // ADMIN MASTER
+            if (usuario.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
 
-            const botao = loginForm.querySelector('button[type="submit"]');
-
-            if (botao) {
-                botao.disabled = true;
-                botao.textContent = "Entrando...";
-            }
-
-            try {
-                const resultado = await auth.signInWithEmailAndPassword(email, senha);
-                const usuario = resultado.user;
-
-                // ADMIN MASTER
-                if (usuario.email.toLowerCase() === ADMIN_EMAIL) {
-
-                    if (!usuario.emailVerified) {
-                        await usuario.sendEmailVerification();
-                        await auth.signOut();
-
-                        showNotification(
-                            "Enviamos um link de verificação para o e-mail administrador. Verifique sua caixa de entrada.",
-                            "error"
-                        );
-
-                        return;
-                    }
-
-                    window.location.replace("admin.html");
-                    return;
-                }
-
-                // USUÁRIO COMUM
-                const perfil = await db.collection("usuarios_logados")
-                    .doc(usuario.uid)
-                    .get();
-
-                if (!perfil.exists || perfil.data().termos_aceitos !== true) {
+                if (!usuario.emailVerified) {
+                    await usuario.sendEmailVerification();
                     await auth.signOut();
 
                     showNotification(
-                        "Cadastro não finalizado. Entre em contato com o suporte.",
-                        "error"
+                        "Enviamos um link de verificação para o e-mail administrador.",
+                        "info"
                     );
 
+                    if (botao) {
+                        botao.disabled = false;
+                        botao.textContent = "Entrar na minha conta";
+                    }
                     return;
                 }
 
-                window.location.replace("investidor.html");
+                window.location.href = "admin.html";
+                return;
+            }
 
-            } catch (error) {
-                console.error("Erro no login:", error);
+            // CLIENTE
+            const perfil = await db.collection("usuarios_logados")
+                .doc(usuario.uid)
+                .get();
 
-                const mensagens = {
-                    "auth/user-not-found": "Conta não encontrada.",
-                    "auth/wrong-password": "Senha incorreta.",
-                    "auth/invalid-credential": "E-mail ou senha incorretos.",
-                    "auth/too-many-requests": "Muitas tentativas. Aguarde um pouco.",
-                    "auth/network-request-failed": "Verifique sua conexão."
-                };
+            if (!perfil.exists || perfil.data().termos_aceitos !== true) {
+                await auth.signOut();
 
                 showNotification(
-                    mensagens[error.code] || "Não foi possível entrar. Confira seus dados.",
+                    "Cadastro não finalizado. Entre em contato com o suporte.",
                     "error"
                 );
 
-            } finally {
                 if (botao) {
                     botao.disabled = false;
                     botao.textContent = "Entrar na minha conta";
                 }
+                return;
             }
-        });
-    }
 
+            window.location.href = "investidor.html";
+
+        } catch (error) {
+            console.error("Erro no login:", error);
+
+            showNotification(
+                "Não foi possível entrar. Confira seu e-mail e senha.",
+                "error"
+            );
+
+            if (botao) {
+                botao.disabled = false;
+                botao.textContent = "Entrar na minha conta";
+            }
+        }
+    });
+}
 
     // ======================================
     // 14. RECUPERAÇÃO DE SENHA
@@ -615,163 +605,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // ======================================
-    // 15. PROTEÇÃO DA ÁREA DO INVESTIDOR
-    // ======================================
+// 15. PROTEÇÃO E ALTERNÂNCIA DOS PAINÉIS
+// ======================================
 
-    
-    // ======================================
-    // 15. PROTEÇÃO DOS PAINÉIS
-    // ======================================
+const paginaInvestidor = window.location.pathname.endsWith("investidor.html");
+const paginaAdmin = window.location.pathname.endsWith("admin.html");
 
-    const caminho = window.location.pathname;
+function criarBotaoAlternancia(texto, destino) {
+    const botao = document.createElement("button");
 
-    const paginaInvestidor = caminho.endsWith("investidor.html");
-    const paginaAdmin = caminho.endsWith("admin.html");
+    botao.type = "button";
+    botao.textContent = texto;
 
-    // --------------------------------------
-    // PAINEL ADMIN MASTER
-    // --------------------------------------
+    Object.assign(botao.style, {
+        position: "fixed",
+        top: "18px",
+        right: "20px",
+        zIndex: "99999",
+        padding: "12px 18px",
+        border: "none",
+        borderRadius: "12px",
+        background: "linear-gradient(135deg, #e83e91, #8b5cf6)",
+        color: "#fff",
+        fontWeight: "700",
+        cursor: "pointer",
+        boxShadow: "0 5px 20px rgba(0,0,0,.2)"
+    });
 
-    if (paginaAdmin && verificarFirebase()) {
+    botao.addEventListener("click", () => {
+        window.location.href = destino;
+    });
 
-        auth.onAuthStateChanged(async usuario => {
+    document.body.appendChild(botao);
+}
 
-            if (!usuario) {
-                window.location.replace("login.html");
-                return;
-            }
+if (paginaInvestidor || paginaAdmin) {
 
-            // Somente o e-mail autorizado pode entrar.
-            if (
-                !usuario.email ||
-                usuario.email.toLowerCase() !== ADMIN_EMAIL
-            ) {
-                await auth.signOut();
-                window.location.replace("login.html");
-                return;
-            }
-
-            if (!usuario.emailVerified) {
-                await auth.signOut();
-                window.location.replace("login.html");
-                return;
-            }
-
-            const adminEmail = document.getElementById("adminEmail");
-            const authStatus = document.getElementById("authStatus");
-            const dbStatus = document.getElementById("dbStatus");
-
-            if (adminEmail) adminEmail.textContent = usuario.email;
-            if (authStatus) authStatus.textContent = "Conectado";
-
-            try {
-                // Total de usuários
-                const usuariosSnapshot = await db
-                    .collection("usuarios_logados")
-                    .get();
-
-                const totalUsers = document.getElementById("totalUsers");
-
-                if (totalUsers) {
-                    totalUsers.textContent = usuariosSnapshot.size;
-                }
-
-                // Lista de usuários
-                const usersContent = document.getElementById("usersContent");
-
-                if (usersContent) {
-                    usersContent.innerHTML = "";
-
-                    if (usuariosSnapshot.empty) {
-                        usersContent.textContent = "Nenhum usuário cadastrado.";
-                    } else {
-                        const tabela = document.createElement("table");
-                        const cabecalho = document.createElement("tr");
-
-                        ["Nome", "E-mail", "Idade"].forEach(texto => {
-                            const th = document.createElement("th");
-                            th.textContent = texto;
-                            cabecalho.appendChild(th);
-                        });
-
-                        tabela.appendChild(cabecalho);
-
-                        usuariosSnapshot.forEach(doc => {
-                            const dados = doc.data();
-                            const linha = document.createElement("tr");
-
-                            [
-                                `${dados.nome || ""} ${dados.sobrenome || ""}`.trim(),
-                                dados.email || "",
-                                dados.idade ?? ""
-                            ].forEach(valor => {
-                                const td = document.createElement("td");
-                                td.textContent = String(valor);
-                                linha.appendChild(td);
-                            });
-
-                            tabela.appendChild(linha);
-                        });
-
-                        usersContent.appendChild(tabela);
-                    }
-                }
-
-                // Contagem de carteiras
-                const carteiras = await db
-                    .collection("carteiras_creditos")
-                    .get();
-
-                const totalWallets = document.getElementById("totalWallets");
-
-                if (totalWallets) {
-                    totalWallets.textContent = carteiras.size;
-                }
-
-                // Contagem de compras
-                const compras = await db
-                    .collection("compras_creditos")
-                    .get();
-
-                const totalPurchases = document.getElementById("totalPurchases");
-
-                if (totalPurchases) {
-                    totalPurchases.textContent = compras.size;
-                }
-
-                // Contagem de investimentos
-                const investimentos = await db
-                    .collection("investimentos")
-                    .get();
-
-                const totalInvestments = document.getElementById("totalInvestments");
-
-                if (totalInvestments) {
-                    totalInvestments.textContent = investimentos.size;
-                }
-
-                if (dbStatus) dbStatus.textContent = "Conectado";
-
-                console.log("Painel Admin Master carregado.");
-
-            } catch (error) {
-                console.error("Erro ao carregar painel administrativo:", error);
-
-                if (dbStatus) dbStatus.textContent = "Erro de acesso";
-
-                showNotification(
-                    "Não foi possível carregar os dados. Confira as regras do Firestore.",
-                    "error"
-                );
-            }
-        });
-    }
-
-    // --------------------------------------
-    // PAINEL DO INVESTIDOR
-    // --------------------------------------
-
-    if (paginaInvestidor && verificarFirebase()) {
+    if (verificarFirebase()) {
 
         auth.onAuthStateChanged(async usuario => {
 
@@ -780,56 +650,92 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // Admin Master não deve acessar o painel comum.
-            if (
+            const ehAdmin =
                 usuario.email &&
-                usuario.email.toLowerCase() === ADMIN_EMAIL
-            ) {
-                window.location.replace("admin.html");
-                return;
-            }
+                usuario.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-            try {
-                const perfil = await db.collection("usuarios_logados")
-                    .doc(usuario.uid)
-                    .get();
+            // PROTEÇÃO DO PAINEL ADMINISTRATIVO
+            if (paginaAdmin) {
 
-                if (!perfil.exists || perfil.data().termos_aceitos !== true) {
-                    await auth.signOut();
+                if (!ehAdmin || !usuario.emailVerified) {
                     window.location.replace("login.html");
                     return;
                 }
 
-                const dados = perfil.data();
-
-                const nome = dados.nome || "Investidor";
-                const sobrenome = dados.sobrenome || "";
-
-                const nomeUsuario = document.getElementById("nomeUsuario");
-                const nomeSaudacao = document.getElementById("nomeSaudacao");
-                const perfilNome = document.getElementById("perfilNome");
-                const perfilSobrenome = document.getElementById("perfilSobrenome");
-                const perfilEmail = document.getElementById("perfilEmail");
-
-                if (nomeUsuario) nomeUsuario.textContent = nome;
-                if (nomeSaudacao) nomeSaudacao.textContent = nome;
-                if (perfilNome) perfilNome.textContent = nome;
-                if (perfilSobrenome) perfilSobrenome.textContent = sobrenome;
-
-                if (perfilEmail) {
-                    perfilEmail.textContent = dados.email || usuario.email || "";
-                }
-
-            } catch (error) {
-                console.error("Erro ao carregar perfil:", error);
-
-                showNotification(
-                    "Não foi possível carregar seus dados.",
-                    "error"
+                criarBotaoAlternancia(
+                    "← Painel do cliente",
+                    "investidor.html"
                 );
+
+                return;
+            }
+
+            // PAINEL DO CLIENTE
+            if (paginaInvestidor) {
+
+                try {
+
+                    // Administrador pode visualizar o painel do cliente.
+                    if (ehAdmin) {
+
+                        criarBotaoAlternancia(
+                            "Painel administrativo →",
+                            "admin.html"
+                        );
+
+                        const nomeUsuario = document.getElementById("nomeUsuario");
+                        const nomeSaudacao = document.getElementById("nomeSaudacao");
+                        const perfilNome = document.getElementById("perfilNome");
+                        const perfilEmail = document.getElementById("perfilEmail");
+
+                        if (nomeUsuario) nomeUsuario.textContent = "Administrador";
+                        if (nomeSaudacao) nomeSaudacao.textContent = "Administrador";
+                        if (perfilNome) perfilNome.textContent = "Administrador";
+                        if (perfilEmail) perfilEmail.textContent = usuario.email;
+
+                        return;
+                    }
+
+                    // CLIENTE NORMAL
+                    const perfil = await db.collection("usuarios_logados")
+                        .doc(usuario.uid)
+                        .get();
+
+                    if (!perfil.exists || perfil.data().termos_aceitos !== true) {
+                        await auth.signOut();
+                        window.location.replace("login.html");
+                        return;
+                    }
+
+                    const dados = perfil.data();
+
+                    const nome = dados.nome || "Investidor";
+                    const sobrenome = dados.sobrenome || "";
+
+                    const nomeUsuario = document.getElementById("nomeUsuario");
+                    const nomeSaudacao = document.getElementById("nomeSaudacao");
+                    const perfilNome = document.getElementById("perfilNome");
+                    const perfilSobrenome = document.getElementById("perfilSobrenome");
+                    const perfilEmail = document.getElementById("perfilEmail");
+
+                    if (nomeUsuario) nomeUsuario.textContent = nome;
+                    if (nomeSaudacao) nomeSaudacao.textContent = nome;
+                    if (perfilNome) perfilNome.textContent = nome;
+                    if (perfilSobrenome) perfilSobrenome.textContent = sobrenome;
+                    if (perfilEmail) perfilEmail.textContent = dados.email || usuario.email;
+
+                } catch (error) {
+                    console.error("Erro ao verificar painel:", error);
+
+                    showNotification(
+                        "Não foi possível carregar os dados do painel.",
+                        "error"
+                    );
+                }
             }
         });
     }
+}
 
 
 
